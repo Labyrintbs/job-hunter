@@ -134,7 +134,8 @@ All masters are A4 (`a4paper`).
 
 ## Step 4: Writing conventions
 
-- No em-dashes or en-dashes as sentence connectors. Use commas, semicolons, or separate sentences. This applies to CV bullets and cover letters alike.
+- No em-dashes or en-dashes as sentence connectors. Use commas or separate sentences. This applies to CV bullets and cover letters alike.
+- No semicolons in CV bullets and project descriptions, in English and in French: split into two sentences or use a comma. (The Skills lines keep semicolons between their groups: the tailoring parser, `snippet_bank.split_skill_items`, uses them to split and rejoin items.)
 - Percentage points in absolute terms ("raising precision by 1.6 points"), not relative.
 - Lead with the result, then the method. STAR structure where it fits.
 - Say "production LLM" or "production baseline" rather than naming internal systems; specific open model names (Qwen3.5-4B) are fine and preferred.
