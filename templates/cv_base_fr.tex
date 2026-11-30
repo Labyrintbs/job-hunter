@@ -212,7 +212,7 @@
     \resumeItemListStart
       \resumeItem{Indexation de 12\,136 chunks (embeddings bge-m3) dans PostgreSQL/pgvector et création d'un jeu d'évaluation de 130 questions pour comparer environ 14 configurations de retrieval (recherche hybride, reranking, chunking). La recherche dense retenue atteint un Recall@10 de 0,865 et un nDCG@10 de 0,746, sans gain net avec la recherche par mots-clés ni avec les rerankers.}
       \resumeItem{Conception d'un moteur de réponse RAG avec trois garde-fous contre les hallucinations (refus si le retrieval est faible, refus par le modèle, vérification des citations) et des citations rattachées à des unités juridiques numérotées, qui affichent le texte de loi stocké. Un LLM-as-a-judge validé sur des annotations manuelles estime que 86\,\% des affirmations sont soutenues par leur passage cité (faithfulness), et 47 réponses sur 50 citent le bon article.}
-      \resumeItem{Déploiement du service, ouvert au public en français et en anglais, sur un VPS avec Docker, des contrôles qualité en CI, du tracing des requêtes et du monitoring, des limites d'usage et un plafond de coût quotidien.}
+      \resumeItem{Déploiement du service, ouvert au public en français et en anglais, sur un VPS avec Docker, des contrôles qualité en CI, du tracing et du monitoring, des limites d'usage et un plafond de coût quotidien.}
     \resumeItemListEnd
 
     \resumeProjectHeadingFourItemResearch
