@@ -64,10 +64,12 @@ VOCAB = {
     "data augmentation", "pytorch", "benchmark",
     "agent", "agentic", "retrieval", "embedding", "orchestration",
     "reranking", "vector database", "langgraph", "langchain",
+    "rag", "retrieval-augmented", "pgvector", "hybrid search", "hallucination", "guardrail",
+    "faithfulness", "citation", "llm-as-a-judge", "llamaindex",
     # French counterparts, so the keyword fallback also works on French postings
     "imagerie", "apprentissage", "vision par ordinateur", "nuage de points", "nuages de points",
     "recalage", "médical", "clinique", "parole", "déploi", "annotation", "agentique",
-    "récompense", "renforcement", "génération", "extraction",
+    "récompense", "renforcement", "génération", "extraction", "recherche hybride", "garde-fou",
 }
 
 

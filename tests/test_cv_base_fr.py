@@ -22,9 +22,9 @@ def fr():
 
 
 def test_same_number_of_entries(en, fr):
-    assert len(fr.projects) == len(en.projects) == 6
+    assert len(fr.projects) == len(en.projects) == 7
     assert len(fr.experiences) == len(en.experiences) == 3
-    assert len(fr.skills) == len(en.skills) == 6
+    assert len(fr.skills) == len(en.skills) == 5
 
 
 def test_same_bullet_counts_entry_by_entry(en, fr):

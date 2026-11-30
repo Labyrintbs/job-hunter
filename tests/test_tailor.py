@@ -31,9 +31,9 @@ def test_parse_blocks():
     parsed = snippet_bank.parse(BASE_CV)
     # Data Joker is commented out of cv_base.tex (retired, see
     # cv_tailoring_workflow.md) and must not be resurrected by the parser.
-    assert len(parsed.projects) == 6
+    assert len(parsed.projects) == 7
     assert len(parsed.experiences) == 3
-    assert len(parsed.skills) == 6
+    assert len(parsed.skills) == 5
     assert parsed.heading_line
     assert all("Data Joker" not in p.text for p in parsed.projects)
     assert any("Job Hunter" in p.text and len(p.bullets()) == 4 for p in parsed.projects)
@@ -44,6 +44,25 @@ def test_terms_boundary_no_false_positive():
     assert "ct" not in snippet_bank.terms_in("object detection and structural work")
     assert "cnn" in snippet_bank.terms_in("we use CNNs heavily")
     assert "fine-tun" in snippet_bank.terms_in("experience with fine-tuning models")
+
+
+def test_terms_cover_the_rag_field():
+    found = snippet_bank.terms_in("RAG with pgvector, hybrid search and hallucination guardrails")
+    assert {"rag", "pgvector", "hybrid search", "hallucination", "guardrail"} <= found
+    assert "rag" not in snippet_bank.terms_in("a damaged garage")   # mid-word, no leading boundary
+    assert "garde-fou" in snippet_bank.terms_in("des garde-fous contre les hallucinations")
+
+
+def test_a_rag_job_overlaps_the_legal_rag_project_most():
+    parsed = snippet_bank.parse(BASE_CV)
+    job = Job(source="x", external_id="1", title="RAG Engineer", company="A",
+              description="RAG pipeline with pgvector, hybrid search, reranking, hallucination guardrails, "
+                          "LLM-as-a-judge")
+    terms = engine._job_terms(job)
+    legal = [p for p in parsed.projects if "Legal RAG" in p.text]
+    assert len(legal) == 1
+    others = [p for p in parsed.projects if p is not legal[0]]
+    assert len(legal[0].tags & terms) > max(len(p.tags & terms) for p in others)
 
 
 def test_fallback_select_floats_relevant_experience_first():
