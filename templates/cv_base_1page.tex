@@ -199,6 +199,13 @@
     \resumeSubHeadingListStart
 
     \resumeProjectHeadingFourItemResearch
+    {\textbf{Legal RAG: Cited Question Answering on Labour Law and GDPR}}{10/2026 -- 11/2026}
+    {Personal Project}{Paris, France}
+    \resumeItemListStart
+      \resumeItem{Built a cited-answer RAG service on French labour law and the GDPR (live demo: \href{https://droit.hongmingfang.fr}{droit.hongmingfang.fr}): chose dense bge-m3 search in PostgreSQL/pgvector among about 14 options on a 130-question evaluation set (Recall@10 0.865, nDCG@10 0.746), added hallucination guardrails and citation checks (86\% of claims supported, rated by an LLM-as-a-judge), and deployed it publicly with Docker and monitoring.}
+    \resumeItemListEnd
+
+    \resumeProjectHeadingFourItemResearch
     {\textbf{Job Hunter: LLM-Driven Job Search and CV Tailoring System}}{08/2026 -- 09/2026}
     {Personal Project}{Paris, France}
     \resumeItemListStart
@@ -244,11 +251,10 @@
 \section{SKILLS}
  \begin{itemize}[leftmargin=0in, label={}]
     \small{\item{
-    \textbf{Programming \& Tools:} Python, C/C++; PyTorch, NumPy, pandas, scikit-learn, OpenCV, Open3D; FastAPI, SQLite, REST APIs, pytest; Linux, Git, CI/CD, Docker\\
-    \textbf{Generative AI:} Prompt engineering, RAG, LLM fine-tuning (LoRA, SFT, GRPO), LangGraph agentic pipelines, structured LLM output, vLLM\\
-    \textbf{LLM Evaluation:} LLM-as-a-judge evaluation, failure taxonomy design, hallucination and generalization diagnosis, inference cost/latency optimization\\
+    \textbf{Programming \& Tools:} Python, C/C++; PyTorch, scikit-learn, NumPy, pandas; FastAPI, PostgreSQL, SQLite, REST APIs, pytest; Linux, Git, Docker, CI/CD, monitoring\\
+    \textbf{Generative AI \& Evaluation:} Prompt engineering, RAG (embeddings, pgvector, hybrid search, reranking, citations, guardrails), LlamaIndex, LangGraph agentic pipelines, LLM fine-tuning (LoRA, SFT, GRPO), vLLM; LLM-as-a-judge and RAG evaluation (Recall@k, nDCG)\\
     \textbf{Deep Learning:} CNNs, Transformers, self-supervised learning, transfer learning, distributed training (DDP)\\
-    \textbf{Computer Vision:} Image processing, segmentation, 2D/3D point cloud registration, classification\\
+    \textbf{Computer Vision:} Image processing, segmentation, 2D/3D point cloud registration, classification, OpenCV, Open3D\\
     \textbf{Languages:} Mandarin (native), English (fluent), French (professional working proficiency)
     }}
  \end{itemize}

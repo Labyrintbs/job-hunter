@@ -203,6 +203,17 @@
     \resumeSubHeadingListStart
 
     \resumeProjectHeadingFourItemResearch
+    {\textbf{Legal RAG: Cited Question Answering on Labour Law and GDPR}}{10/2026 -- 11/2026}
+    {Personal Project}{Paris, France}
+
+    \projectdesc{Question-answering service on French labour law and the GDPR that cites its sources and refuses when the law does not answer. Live demo: \href{https://droit.hongmingfang.fr}{droit.hongmingfang.fr}}
+    \resumeItemListStart
+      \resumeItem{Indexed 12,136 chunks with bge-m3 embeddings in PostgreSQL/pgvector and built a 130-question evaluation set to compare about 14 retrieval options (hybrid search, reranking, chunking). The chosen dense search reaches Recall@10 0.865 and nDCG@10 0.746, while keyword search and rerankers brought no clear gain.}
+      \resumeItem{Built a RAG answer engine with three hallucination guardrails (weak-retrieval refusal, model refusal, citation check) and citations tied to numbered legal units that show stored law text. An LLM-as-a-judge validated on hand labels rated 86\% of claims supported by their cited passage (faithfulness), and 47 of 50 answers cited the correct article.}
+      \resumeItem{Deployed it as a public bilingual (French/English) service on a VPS with Docker, CI quality checks, request tracing and monitoring, usage limits and a daily cost cap.}
+    \resumeItemListEnd
+
+    \resumeProjectHeadingFourItemResearch
     {\textbf{Job Hunter: LLM-Driven Job Search and CV Tailoring System}}{08/2026 -- 09/2026}
     {Personal Project}{Paris, France}
 
@@ -276,11 +287,10 @@
 \section{SKILLS}
  \begin{itemize}[leftmargin=0.2in, label={}]
     \small{\item{
-    \textbf{Programming \& Tools:} Python, C/C++; PyTorch, NumPy, pandas, scikit-learn, OpenCV, Open3D; FastAPI, SQLite, Pydantic, REST APIs, pytest; Linux, Git, GitLab CI/CD, Docker\\
-    \textbf{Generative AI:} Prompt engineering, RAG, LoRA SFT \& GRPO fine-tuning with custom reward design, LangGraph agentic pipelines (tool orchestration, iterative refinement), structured LLM output, model selection under cost/performance constraints, vLLM\\
-    \textbf{LLM Evaluation:} LLM-as-a-judge evaluation frameworks, failure taxonomy design, hallucination and generalization diagnosis, inference cost/latency optimization, continuous evaluation pipelines\\
-    \textbf{Deep Learning:} CNNs, Transformers, self-supervised representation learning, transfer learning, distributed training (DDP), training pipeline design, experiment reproducibility\\
-    \textbf{Computer Vision \& Medical Imaging:} Image processing, segmentation, 2D/3D point cloud registration, classification, CT/CTA segmentation, clinical annotation workflows, class imbalance handling, filtering, FFT\\
+    \textbf{Programming \& Tools:} Python, C/C++; PyTorch, scikit-learn, NumPy, pandas; FastAPI, PostgreSQL, SQLite, Pydantic, REST APIs, pytest; Linux, Git, Docker, CI/CD, monitoring\\
+    \textbf{Generative AI \& Evaluation:} Prompt engineering, RAG (embeddings, pgvector, hybrid search, reranking, citations, hallucination guardrails), LlamaIndex, LangGraph agentic pipelines, LoRA SFT \& GRPO fine-tuning with custom reward design, vLLM; LLM-as-a-judge and RAG evaluation (Recall@k, nDCG, faithfulness), cost/latency optimization\\
+    \textbf{Deep Learning:} CNNs, Transformers, self-supervised and transfer learning, distributed training (DDP)\\
+    \textbf{Computer Vision \& Medical Imaging:} Image processing, segmentation, 2D/3D point cloud registration, classification, CT/CTA segmentation, clinical annotation workflows, class imbalance handling, filtering, FFT, OpenCV, Open3D\\
     \textbf{Languages:} Mandarin (native), English (fluent), French (professional working proficiency)
     }}
  \end{itemize}

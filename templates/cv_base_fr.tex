@@ -205,6 +205,17 @@
     \resumeSubHeadingListStart
 
     \resumeProjectHeadingFourItemResearch
+    {\textbf{Legal RAG : réponses citées sur le droit du travail et le RGPD}}{10/2026 -- 11/2026}
+    {Projet personnel}{Paris, France}
+
+    \projectdesc{Service de questions-réponses sur le droit du travail français et le RGPD, qui cite ses sources et refuse de répondre quand les textes ne contiennent pas la réponse. Démo en ligne : \href{https://droit.hongmingfang.fr}{droit.hongmingfang.fr}}
+    \resumeItemListStart
+      \resumeItem{Indexation de 12\,136 chunks (embeddings bge-m3) dans PostgreSQL/pgvector et création d'un jeu d'évaluation de 130 questions pour comparer environ 14 configurations de retrieval (recherche hybride, reranking, chunking). La recherche dense retenue atteint un Recall@10 de 0,865 et un nDCG@10 de 0,746, sans gain net avec la recherche par mots-clés ni avec les rerankers.}
+      \resumeItem{Conception d'un moteur de réponse RAG avec trois garde-fous contre les hallucinations (refus si le retrieval est faible, refus par le modèle, vérification des citations) et des citations rattachées à des unités juridiques numérotées, qui affichent le texte de loi stocké. Un LLM-as-a-judge validé sur des annotations manuelles estime que 86\,\% des affirmations sont soutenues par leur passage cité (faithfulness), et 47 réponses sur 50 citent le bon article.}
+      \resumeItem{Déploiement du service, ouvert au public en français et en anglais, sur un VPS avec Docker, des contrôles qualité en CI, du tracing des requêtes et du monitoring, des limites d'usage et un plafond de coût quotidien.}
+    \resumeItemListEnd
+
+    \resumeProjectHeadingFourItemResearch
     {\textbf{Job Hunter : recherche d'emploi et adaptation de CV automatisées par LLM}}{08/2026 -- 09/2026}
     {Projet personnel}{Paris, France}
 
@@ -268,11 +279,10 @@
 \section{COMPÉTENCES}
  \begin{itemize}[leftmargin=0.2in, label={}]
     \small{\item{
-    \textbf{Langages et outils :} Python, C/C++ ; PyTorch, NumPy, pandas, scikit-learn, OpenCV, Open3D ; FastAPI, SQLite, Pydantic, API REST, pytest ; Linux, Git, GitLab CI/CD, Docker\\
-    \textbf{IA générative :} prompt engineering, RAG, fine-tuning LoRA SFT et GRPO avec custom reward design, pipelines agentiques LangGraph (tool orchestration, iterative refinement), structured LLM output, sélection de modèles selon des contraintes coût/performance, vLLM\\
-    \textbf{Évaluation des LLM :} évaluation LLM-as-a-judge, conception de failure taxonomies, diagnostic des hallucinations et de la généralisation, optimisation du coût et de la latence d'inférence, continuous evaluation pipelines\\
-    \textbf{Deep Learning :} CNN, Transformers, self-supervised representation learning, transfer learning, distributed training (DDP), conception de pipelines d'entraînement, reproductibilité des expériences\\
-    \textbf{Vision par ordinateur et imagerie médicale :} traitement d'images, segmentation, recalage de nuages de points 2D/3D, classification, segmentation CT/CTA, workflows d'annotation clinique, gestion du déséquilibre des classes, filtrage, FFT\\
+    \textbf{Langages et outils :} Python, C/C++ ; PyTorch, scikit-learn, NumPy, pandas ; FastAPI, PostgreSQL, SQLite, Pydantic, API REST, pytest ; Linux, Git, Docker, CI/CD, monitoring\\
+    \textbf{IA générative et évaluation :} prompt engineering, RAG (embeddings, pgvector, recherche hybride, reranking, citations, guardrails anti-hallucination), LlamaIndex, pipelines agentiques LangGraph, fine-tuning LoRA SFT et GRPO avec custom reward design, vLLM ; évaluation LLM-as-a-judge et évaluation de RAG (Recall@k, nDCG, faithfulness), optimisation coût/latence\\
+    \textbf{Deep Learning :} CNN, Transformers, apprentissage auto-supervisé et transfer learning, distributed training (DDP)\\
+    \textbf{Vision par ordinateur et imagerie médicale :} traitement d'images, segmentation, recalage de nuages de points 2D/3D, classification, segmentation CT/CTA, workflows d'annotation clinique, gestion du déséquilibre des classes, filtrage, FFT, OpenCV, Open3D\\
     \textbf{Langues :} mandarin (langue maternelle), anglais (courant), français (niveau professionnel)
     }}
  \end{itemize}

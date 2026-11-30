@@ -201,6 +201,13 @@
     \resumeSubHeadingListStart
 
     \resumeProjectHeadingFourItemResearch
+    {\textbf{Legal RAG : réponses citées sur le droit du travail et le RGPD}}{10/2026 -- 11/2026}
+    {Projet personnel}{Paris, France}
+    \resumeItemListStart
+      \resumeItem{Conception d'un service RAG avec citations sur le droit du travail et le RGPD (démo : \href{https://droit.hongmingfang.fr}{droit.hongmingfang.fr}) : choix d'une recherche dense bge-m3 dans PostgreSQL/pgvector parmi environ 14 configurations de retrieval, évaluées sur un jeu de 130 questions (Recall@10 0,865, nDCG@10 0,746), ajout de garde-fous anti-hallucination et de vérification des citations (86\,\% des affirmations soutenues selon un LLM-as-a-judge), et déploiement ouvert au public avec Docker et monitoring.}
+    \resumeItemListEnd
+
+    \resumeProjectHeadingFourItemResearch
     {\textbf{Job Hunter : recherche d'emploi et adaptation de CV automatisées par LLM}}{08/2026 -- 09/2026}
     {Projet personnel}{Paris, France}
     \resumeItemListStart
@@ -246,11 +253,10 @@
 \section{COMPÉTENCES}
  \begin{itemize}[leftmargin=0in, label={}]
     \small{\item{
-    \textbf{Langages et outils :} Python, C/C++ ; PyTorch, NumPy, pandas, scikit-learn, OpenCV, Open3D ; FastAPI, SQLite, API REST, pytest ; Linux, Git, CI/CD, Docker\\
-    \textbf{IA générative :} prompt engineering, RAG, fine-tuning de LLM (LoRA, SFT, GRPO), pipelines agentiques LangGraph, structured LLM output, vLLM\\
-    \textbf{Évaluation des LLM :} évaluation LLM-as-a-judge, conception de failure taxonomies, diagnostic des hallucinations et de la généralisation, optimisation du coût et de la latence d'inférence\\
+    \textbf{Langages et outils :} Python, C/C++ ; PyTorch, scikit-learn, NumPy, pandas ; FastAPI, PostgreSQL, SQLite, API REST, pytest ; Linux, Git, Docker, CI/CD, monitoring\\
+    \textbf{IA générative et évaluation :} prompt engineering, RAG (embeddings, pgvector, recherche hybride, reranking, citations, guardrails), LlamaIndex, pipelines agentiques LangGraph, fine-tuning de LLM (LoRA, SFT, GRPO), vLLM ; évaluation LLM-as-a-judge et évaluation de RAG (Recall@k, nDCG)\\
     \textbf{Deep Learning :} CNN, Transformers, self-supervised learning, transfer learning, distributed training (DDP)\\
-    \textbf{Vision par ordinateur :} traitement d'images, segmentation, recalage de nuages de points 2D/3D, classification\\
+    \textbf{Vision par ordinateur :} traitement d'images, segmentation, recalage de nuages de points 2D/3D, classification, OpenCV, Open3D\\
     \textbf{Langues :} mandarin (langue maternelle), anglais (courant), français (niveau professionnel)
     }}
  \end{itemize}
