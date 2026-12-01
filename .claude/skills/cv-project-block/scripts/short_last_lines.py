@@ -29,10 +29,13 @@ def bullets(page):
             i += 1
             continue
         indent, last, j = len(m.group(1)), m.group(2), i + 1
-        while j < len(lines) and lines[j].strip() and not BULLET.match(lines[j]) \
-                and len(lines[j]) - len(lines[j].lstrip()) > indent:
-            last = lines[j].strip()
-            j += 1
+        # a link line leaves a blank line inside the bullet, so look past single blank lines
+        while j < len(lines):
+            k = j + 1 if not lines[j].strip() and j + 1 < len(lines) else j
+            nxt = lines[k]
+            if not nxt.strip() or BULLET.match(nxt) or len(nxt) - len(nxt.lstrip()) <= indent:
+                break
+            last, j = nxt.strip(), k + 1
         out.append((m.group(2)[:60], last))
         i = j
     return out

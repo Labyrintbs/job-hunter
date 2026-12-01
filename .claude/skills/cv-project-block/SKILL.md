@@ -41,6 +41,14 @@ The block is **not a summary of what was done**. Pick the parts an HR reader and
 4. **Regenerate with the normal pipeline** (`jobhunter tailor <job_id>`, with `--pages 1` for one-page jobs): results are new versions next to the old ones in `data/cv/<id>-<company>/`, nothing is overwritten and no status changes.
 5. **Leave the results for review**: a table of job, language, pages, projects chosen, whether the new entry appears when relevant, and the short-last-line flags. The owner reviews and decides on rewordings.
 
+**Phase 9. Last procedure: single words alone on a line, then rephrase.** Run it on the regenerated CVs and on the masters, after the owner has reviewed Phase 8.
+1. Run `scripts/short_last_lines.py` on every PDF (`--max-words 3`). It reads the printed lines, so a link inside a bullet (the demo URL) leaves a blank line in the text; the script looks past one blank line, since the first version missed the Legal RAG bullet this way (the French one-page CV ended on "monitoring." and was reported clean).
+2. For each flag, find the shortest rewording that removes the line: drop a filler word ("un jeu de" before "130 questions"), use a shorter equivalent ("ouvert au public" to "public"), or remove a trailing detail. Keep every number and every claim; never cut a metric to save a line.
+3. Show the old and the new bullet side by side, English and French, and apply only after approval. Same rule as Phase 6, and this applies when another model (Gemini on 2026-12-01) proposes the rewording: the owner approves it before it stays.
+4. Apply the same rewording in the sibling master (two-page and one-page, English and French) when the text is the same, then re-tailor the affected CVs, re-run the script and check the page count. Fixed on 2026-12-01: French two-page deployment bullet (c184df6) and French one-page Legal RAG bullet ("évaluées sur 130 questions", "déploiement public").
+5. Leftovers that are not worth a rewording (education bullets such as "for Image Understanding") are listed, not changed.
+6. Cover letters get the same read: signature present in every letter, no claim stretched beyond the CV (for example "closest to Kubernetes"), numbers copied exactly. The owner confirms each letter.
+
 ## Principles (from the owner's feedback)
 
 1. Pick what HR and a technical lead care about; tell a story, do not summarize.
@@ -86,6 +94,7 @@ The block is **not a summary of what was done**. Pick the parts an HR reader and
 | Planned to use a cost per answer measured with another model provider than the deployed one | Use only numbers measured on the configuration that is shown; mark the rest unverified |
 | Quoted "976 tests" and a latency range from the handoff only | Ledger: handoff-only claims stay out or are marked |
 | First `lengths.py` counted macro definitions as entries | Test scripts on the real masters and read the output |
+| `short_last_lines.py` stopped at the blank line a link leaves in the PDF text, so it reported the one-word "monitoring." as clean | Test the script on a bullet with a link; it now looks past one blank line |
 | Hard-coded entry counts in two tests broke when an entry was added | Update the counts in the same change (Plugging, point 2) |
 
 **Environment pitfalls on this Mac.** There is no `timeout` command. zsh does not split unquoted variables and fails on unmatched globs, so quote patterns (`--include='*.py'`). TeX is not on PATH (`PATH="/Library/TeX/texbin:$PATH"`). Render PDFs with the dalas env `pdftoppm` (`DYLD_LIBRARY_PATH`), see CLAUDE.md. LinkedIn pages cannot be read; GitHub-hosted resumes and career blogs can. Run the full suite on the unmodified state first, so any later failure is attributable to one change.
