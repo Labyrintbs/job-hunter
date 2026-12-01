@@ -13,17 +13,61 @@
   .dot { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; }
   td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
   h3 { margin:26px 0 8px; }
+  .switcher { display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:var(--panel);
+              border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-bottom:18px; }
+  .tabs { display:flex; gap:8px; margin-bottom:18px; }
+  .tabs a { text-decoration:none; }
+  .tabs .pill { padding:5px 14px; font-size:13px; font-weight:600; }
+  .badge-ok { color:var(--ok-fg); } .badge-off { color:var(--danger); }
 </style>
+
+<div class="switcher">
+  <div>
+    <span class="muted">Active LLM provider:</span>
+    <b id="active-provider">{{ llm_status.provider | capitalize }}</b>
+    <span class="muted">({{ llm_status.backend }})</span>
+  </div>
+  <button class="ghost {% if llm_status.provider == 'claude' %}on{% endif %}"
+          onclick="switchProvider('claude')"
+          {% if not llm_status.providers.claude.available %}title="claude CLI / API key not detected"{% endif %}>
+    Use Claude
+    <span class="{% if llm_status.providers.claude.available %}badge-ok{% else %}badge-off{% endif %}">●</span>
+  </button>
+  <button class="ghost {% if llm_status.provider == 'gemini' %}on{% endif %}"
+          onclick="switchProvider('gemini')"
+          {% if not llm_status.providers.gemini.available %}title="agy CLI not detected"{% endif %}>
+    Use Gemini
+    <span class="{% if llm_status.providers.gemini.available %}badge-ok{% else %}badge-off{% endif %}">●</span>
+  </button>
+  <label class="muted" style="display:flex; align-items:center; gap:6px; cursor:pointer; margin-left:6px"
+         title="When Gemini Models hit a quota limit, automatically retry via agy's separate Claude/GPT pool">
+    <input type="checkbox" id="g3p-toggle" {% if llm_status.gemini_3p_fallback %}checked{% endif %}
+           onchange="toggleFlag('gemini_3p_fallback', this.checked, 'Google-sub Claude quota fallback')">
+    Google-sub Claude on Gemini quota
+  </label>
+  <label class="muted" style="display:flex; align-items:center; gap:6px; cursor:pointer; margin-left:6px"
+         title="If the active CLI fails, automatically retry on the other CLI (standalone claude &lt;-&gt; agy)">
+    <input type="checkbox" id="fallback-toggle" {% if llm_status.fallback %}checked{% endif %}
+           onchange="toggleFlag('fallback', this.checked, 'cross-CLI auto-fallback')">
+    Cross-CLI fallback
+  </label>
+  <span id="switch-msg" class="muted" style="font-size:12px"></span>
+</div>
+
+<div class="tabs">
+  <a href="/usage?llm=claude"><span class="pill {% if view_provider == 'claude' %}on{% endif %}">Claude Usage</span></a>
+  <a href="/usage?llm=gemini"><span class="pill {% if view_provider == 'gemini' %}on{% endif %}">Gemini Usage</span></a>
+</div>
 
 <div class="cards">
   <div class="card">
-    <div class="muted">Subscription session</div>
+    <div class="muted">{% if view_provider == 'gemini' %}Gemini 5-hour limit used{% else %}Subscription session{% endif %}</div>
     <div class="big" id="q-session">{% if quota and quota.session_pct is not none %}{{ quota.session_pct }}%{% else %}…{% endif %}</div>
     <div class="meter"><span id="q-session-bar" style="width:{{ quota.session_pct or 0 }}%"></span></div>
     <div class="muted" id="q-session-resets" style="font-size:12px">{% if quota %}resets {{ quota.session_resets }}{% endif %}</div>
   </div>
   <div class="card">
-    <div class="muted">Subscription week (all models)</div>
+    <div class="muted">{% if view_provider == 'gemini' %}Gemini weekly limit used{% else %}Subscription week (all models){% endif %}</div>
     <div class="big" id="q-week">{% if quota and quota.week_pct is not none %}{{ quota.week_pct }}%{% else %}…{% endif %}</div>
     <div class="meter"><span id="q-week-bar" style="width:{{ quota.week_pct or 0 }}%"></span></div>
     <div class="muted" id="q-week-resets" style="font-size:12px">{% if quota %}resets {{ quota.week_resets }}{% endif %}</div>
@@ -37,10 +81,15 @@
   {% endfor %}
 </div>
 <p class="muted" style="max-width:760px">
-  Backend: <b>{{ backend }}</b>. Costs are list prices (<code>config/llm_prices.yaml</code>), so on a
-  subscription they show which steps and models weigh most, not a bill. The two percentages
-  are read live from <code>claude -p /usage</code>; they cover everything on this account,
-  not only this project. Calls made before this page existed are not counted.
+  Viewing: <b>{{ view_provider | capitalize }}</b> · Backend: <b>{{ backend }}</b>.
+  Costs are list prices (<code>config/llm_prices.yaml</code>), so on a subscription they show which steps
+  and models weigh most, not a bill. The two percentages are read live from
+  {% if view_provider == 'gemini' %}
+  <code>agy -p /usage --output-format json</code> (Gemini Models pool; converted from remaining % to % used)
+  {% else %}
+  <code>claude -p /usage</code>
+  {% endif %};
+  they cover everything on this account, not only this project.
 </p>
 
 <h3>Where the input tokens go</h3>
@@ -48,12 +97,16 @@
   <span class="dot seg-setup"></span>CLI setup the call carries before our prompt
   <span class="dot seg-own" style="margin-left:12px"></span>our prompt
   <span class="dot seg-out" style="margin-left:12px"></span>output.
-  Setup is measured by a one-line baseline call in the same mode
-  ({% if s.slim_now %}<b>slim mode is on</b>{% else %}slim mode is off{% endif %}).
+  Setup is measured by a one-line baseline call
+  {% if view_provider == 'claude' %}
+  in the same mode ({% if s.slim_now %}<b>slim mode is on</b>{% else %}slim mode is off{% endif %})
+  {% else %}
+  via <code>agy</code>
+  {% endif %}.
   {% if s.baseline %}Latest baseline: <b>{{ n(s.baseline.tokens) }}</b> tokens
-  ({{ s.baseline.model }}, {{ "slim" if s.baseline.slim else "default setup" }}, {{ s.baseline.at[:16] }}).
+  ({{ s.baseline.model }}{% if view_provider == 'claude' %}, {{ "slim" if s.baseline.slim else "default setup" }}{% endif %}, {{ s.baseline.at[:16] }}).
   {% else %}No baseline yet.{% endif %}
-  <button class="ghost" id="baseline-btn" style="margin-left:8px">Measure baseline now (1 call)</button>
+  <button class="ghost" id="baseline-btn" style="margin-left:8px">Measure {{ view_provider | capitalize }} baseline now (1 call)</button>
   <span id="baseline-msg"></span>
 </p>
 {% if s.steps %}
@@ -83,7 +136,7 @@
   </tbody>
 </table>
 {% else %}
-<p class="muted">No calls logged yet. They appear as the next jobs are judged, tailored or checked for duplicates.</p>
+<p class="muted">No {{ view_provider | capitalize }} calls logged yet. They appear as the next jobs are judged, tailored or checked for duplicates.</p>
 {% endif %}
 
 <h3>By model</h3>
@@ -112,6 +165,7 @@
 </table>
 
 <script>
+  const VIEW_PROVIDER = {{ view_provider | tojson }};
   function setQuota(q) {
     if (!q || q.session_pct == null) return;
     document.getElementById("q-session").textContent = q.session_pct + "%";
@@ -121,13 +175,27 @@
     document.getElementById("q-week-bar").style.width = q.week_pct + "%";
     document.getElementById("q-week-resets").textContent = "resets " + (q.week_resets || "");
   }
-  fetch("/usage/quota").then(r => r.json()).then(setQuota).catch(() => {});
+  fetch("/usage/quota?llm=" + encodeURIComponent(VIEW_PROVIDER)).then(r => r.json()).then(setQuota).catch(() => {});
   document.getElementById("baseline-btn").addEventListener("click", async () => {
     const msg = document.getElementById("baseline-msg");
     msg.textContent = " measuring…";
-    const r = await fetch("/usage/baseline", {method: "POST"});
+    const r = await fetch("/usage/baseline?llm=" + encodeURIComponent(VIEW_PROVIDER), {method: "POST"});
     msg.textContent = r.ok ? " done, reloading" : " failed";
     if (r.ok) location.reload();
   });
+  async function switchProvider(name) {
+    const msg = document.getElementById("switch-msg");
+    msg.textContent = "switching…";
+    const body = new URLSearchParams({name});
+    const r = await fetch("/llm/provider", {method: "POST", body});
+    if (r.ok) location.href = "/usage?llm=" + encodeURIComponent(name);
+    else msg.textContent = "switch failed";
+  }
+  async function toggleFlag(field, on, label) {
+    const msg = document.getElementById("switch-msg");
+    const body = new URLSearchParams({[field]: on ? "1" : "0"});
+    const r = await fetch("/llm/provider", {method: "POST", body});
+    msg.textContent = r.ok ? (label + (on ? " enabled" : " disabled")) : "update failed";
+  }
 </script>
 {% endblock %}

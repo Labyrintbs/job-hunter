@@ -281,35 +281,65 @@ def market_page(request: Request):
     )
 
 
+def _usage_provider(name: str | None) -> str:
+    n = (name or "").strip().lower()
+    return n if n in provider.PROVIDERS else provider.active_provider()
+
+
 @app.get("/usage", response_class=HTMLResponse)
-def usage_page(request: Request):
-    """Token use and notional cost of every logged LLM call, by step / model / day."""
+def usage_page(request: Request, llm: str | None = None):
+    """Token use and notional cost of logged LLM calls, per provider (Claude or Gemini)."""
+    view_provider = _usage_provider(llm)
     with db.connect() as conn:
-        summary = usage.summarize(db.llm_calls_since(conn), usage.load_prices())
-        quota = conn.execute("SELECT * FROM llm_quota_snapshots ORDER BY id DESC LIMIT 1").fetchone()
+        summary = usage.summarize(db.llm_calls_since(conn), usage.load_prices(),
+                                  provider_name=view_provider)
+        quota = db.latest_quota_snapshot(conn, view_provider)
     return TEMPLATES.TemplateResponse(
         request, "usage.html",
-        {"s": summary, "quota": dict(quota) if quota else {}, "backend": provider.backend()},
+        {"s": summary, "quota": dict(quota) if quota else {},
+         "backend": provider.backend(view_provider),
+         "view_provider": view_provider, "llm_status": provider.status()},
     )
 
 
 @app.get("/usage/quota")
-def usage_quota():
-    """Live session / weekly usage from the CLI (a few seconds), stored as a snapshot."""
-    quota = usage.fetch_quota()
+def usage_quota(llm: str | None = None):
+    """Live session / weekly usage from the provider's CLI, stored as a snapshot."""
+    view_provider = _usage_provider(llm)
+    quota = usage.fetch_quota(provider_name=view_provider)
     if quota:
         with db.connect() as conn:
-            db.record_quota_snapshot(conn, quota)
+            db.record_quota_snapshot(conn, quota, provider=view_provider)
     return JSONResponse(quota)
 
 
 @app.post("/usage/baseline")
-def usage_baseline():
+def usage_baseline(llm: str | None = None):
     """One tiny logged call: what every call pays before our own prompt is counted."""
+    view_provider = _usage_provider(llm)
     try:
-        return JSONResponse({"ok": True, **usage.measure_baseline()})
+        return JSONResponse({"ok": True, **usage.measure_baseline(provider_name=view_provider)})
     except Exception as exc:
         return JSONResponse({"error": str(exc)}, status_code=400)
+
+
+@app.post("/llm/provider")
+def llm_provider_route(name: str | None = Form(None), fallback: str | None = Form(None),
+                       gemini_3p_fallback: str | None = Form(None)):
+    """Switch the persisted active LLM provider (claude | gemini) and/or fallback flags."""
+    try:
+        if name is not None and name.strip():
+            provider.set_active_provider(name)
+        for raw, setter, label in ((fallback, provider.set_auto_fallback, "fallback"),
+                                   (gemini_3p_fallback, provider.set_gemini_3p_fallback, "gemini_3p_fallback")):
+            if raw is not None and raw.strip():
+                parsed = provider._parse_bool(raw)
+                if parsed is None:
+                    return JSONResponse({"error": f"invalid {label} value: {raw}"}, status_code=400)
+                setter(parsed)
+    except ValueError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    return JSONResponse({"ok": True, **provider.status()})
 
 
 @app.get("/rules", response_class=HTMLResponse)
