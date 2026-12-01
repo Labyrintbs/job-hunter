@@ -226,3 +226,27 @@ def test_the_letter_prompt_carries_the_job_location_and_the_relocation_closing(m
     CL.draft(job)
     assert "Location: Toulouse, Occitanie, France" in seen["prompt"]
     assert "open to relocating" in seen["system"] and "Paris area" not in seen["system"]
+
+
+def test_draft_to_file_ensures_consistent_signature(monkeypatch, tmp_path):
+    monkeypatch.setattr(CL, "analyse", lambda *a, **k: {})
+    monkeypatch.setattr(CL.provider, "generate", lambda prompt, **kw: EN_LETTER)
+    p1 = CL.draft_to_file(_job(), tmp_path / "a", language="en")
+    assert p1.read_text(encoding="utf-8").strip().splitlines()[-1] == "Hongming Fang"
+
+    monkeypatch.setattr(CL.provider, "generate", lambda prompt, **kw: EN_LETTER + "\n\nHongming Fang")
+    p2 = CL.draft_to_file(_job(), tmp_path / "b", language="en")
+    assert p2.read_text(encoding="utf-8").count("Hongming Fang") == 1
+
+
+def test_problems_flags_upgrading_judge_score_to_verified_citations():
+    bad = FR_LETTER + " 86 % des affirmations sont soutenues par des citations vérifiées."
+    assert any("verified proof" in p for p in CL.problems(bad, "86 % soutenues selon un LLM-as-a-judge", "fr"))
+    ok = FR_LETTER + " 86 % des affirmations sont soutenues selon un LLM-as-a-judge."
+    assert not any("verified proof" in p for p in CL.problems(ok, "86 % soutenues selon un LLM-as-a-judge", "fr"))
+
+
+def test_prompts_keep_monitoring_in_english_and_forbid_unrelated_tool_stretching():
+    assert "monitoring" in CL._LANGUAGE["fr"]
+    assert "never equate unrelated tools" in CL.SYSTEM
+    assert "never stretch an unrelated tool" in CL.ANALYSIS_PROMPT

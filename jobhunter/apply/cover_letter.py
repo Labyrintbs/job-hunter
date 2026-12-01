@@ -24,7 +24,8 @@ _LANGUAGE = {
     "en": "English",
     "fr": ("French (the whole letter in French, in a professional register with the polite "
            "\"vous\" form and a standard French closing formula; keep only standard technical "
-           "terms in English, as French ML job posts do, e.g. fine-tuning, LLM-as-a-judge, pipeline)"),
+           "terms in English, as French ML job posts do, e.g. fine-tuning, LLM-as-a-judge, "
+           "pipeline, monitoring, retrieval, RAG, Docker, CI/CD)"),
 }
 
 # Phrases that fit any letter; a letter containing one is retried (check()).
@@ -46,16 +47,19 @@ SYSTEM = (
     "- Do not list weaknesses or gaps, and never open or frame a paragraph on what the candidate "
     "lacks. Only if the posting states a hard requirement the profile clearly misses (a number of "
     "years, a required tool never used), add at most ONE sentence of under 30 words that names the "
-    "closest thing the candidate did instead. Never use words like \"limits\", \"honest\", "
-    "\"I must be clear\", \"je dois être honnête\".\n"
+    "closest thing the candidate did instead, and only when it is genuinely adjacent (never equate "
+    "unrelated tools, e.g. Docker or CI is not Kubernetes or OpenShift; otherwise skip the gap). "
+    "Never use words like \"limits\", \"honest\", \"I must be clear\", \"je dois être honnête\".\n"
     "- Say why this company, with something specific from the posting or the company text "
     "(its product, stack or problem). No line that could fit another company.\n"
     "- Close briefly with availability (available immediately; based in Paris, and when the job "
-    "is in another French city, open to relocating there).\n"
+    "is in another French city, open to relocating there), followed by a sign-off with \"Hongming Fang\".\n"
     "- Plain words and short sentences, like the voice samples. No stock phrases (passionate "
     "about, dynamic team, innovative company), no em-dashes or en-dashes as sentence connectors.\n"
     "- Ground every claim in the candidate's real profile below; never invent experience, "
-    "employers, or numbers, and never inflate an internship into a full-time role. Don't state "
+    "employers, or numbers, and never inflate an internship into a full-time role. Keep "
+    "evaluation claims exact: state what was actually measured (e.g. claims rated supported by an "
+    "LLM-as-a-judge), never upgrade a judge rating into \"verified\" or \"guaranteed\". Don't state "
     "durations or dates unless the profile gives them. Don't call a personal project \"in "
     "production\" or \"deployed\"; say what it does. Never use the voice samples as facts: they "
     "only show the tone."
@@ -90,7 +94,8 @@ Description:
 Return JSON: needs (up to 3: need in the posting's own words, evidence from the CV, cv_line quoted \
 from the CV), company_hook (one specific thing about this company from the posting or company \
 text; empty if none), gap (ONLY a hard requirement the posting states and the CV clearly misses, \
-with the closest thing the CV shows instead; empty in most cases)."""
+with genuinely adjacent evidence from the CV; leave empty if no close match exists -- never stretch \
+an unrelated tool into a match)."""
 
 ANALYSIS_SCHEMA = {
     "type": "object",
@@ -152,6 +157,19 @@ def _plan_block(plan: dict | None) -> str:
     return "\n".join(lines) + "\n"
 
 
+# Overstatements that upgrade an LLM-as-a-judge rating into verified proof.
+OVERCLAIM_PHRASES = ("citations vérifiées", "verified citations")
+
+SIGNATURE_NAME = "Hongming Fang"
+
+
+def _ensure_signature(text: str) -> str:
+    """Guarantee every saved letter ends consistently with the candidate's name."""
+    s = text.rstrip()
+    lines = [ln.strip() for ln in s.splitlines() if ln.strip()]
+    if lines and lines[-1].lower() == SIGNATURE_NAME.lower():
+        return s
+    return f"{s}\n\n{SIGNATURE_NAME}" if s else SIGNATURE_NAME
 # Wording of a letter that apologises for what the candidate lacks (see check below).
 GAP_PHRASES = ("mes limites", "être honnête", "être clair sur", "être direct sur", "dois être clair",
                "préfère être clair", "to be honest", "be upfront", "be clear about", "my limits",
@@ -211,6 +229,8 @@ def problems(text: str, source_text: str, language: str, voice_text: str = "") -
         found.append("two or more 'I have not' sentences: cut the list of what is missing")
     if bad := sorted(_numbers(text) - _numbers(source_text)):
         found.append("figures not in the CV or posting, remove them: " + ", ".join(bad))
+    if over := [p for p in OVERCLAIM_PHRASES if p in low and p not in source_text.lower()]:
+        found.append("do not upgrade an LLM-as-a-judge rating into verified proof: " + ", ".join(over))
     return found
 
 
@@ -267,5 +287,5 @@ def draft_to_file(job: Job, out_dir: Path, judge_context: str | None = None,
                          detail="; ".join(found), company=job.company)
     path = out_dir / "cover_letter.md"
     header = f"# {job.title} — {job.company}\n\n{job.url}\n\n---\n\n"
-    path.write_text(header + text + "\n", encoding="utf-8")
+    path.write_text(header + _ensure_signature(text) + "\n", encoding="utf-8")
     return path
