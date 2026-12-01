@@ -25,9 +25,17 @@ def two_page_default(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def no_usage_log(monkeypatch):
-    """Faked LLM calls must not add rows to the real database's usage log. Tests of the
-    log switch it back on together with tmp_db."""
+    """Faked LLM calls must not add rows to or read runtime switches from the real database.
+    Tests of the log / DB settings switch them back on together with tmp_db."""
     monkeypatch.setattr(provider_mod, "LOG_CALLS", False)
+    monkeypatch.setattr(provider_mod, "USE_DB_SETTINGS", False)
+
+
+@pytest.fixture(autouse=True)
+def claude_provider_default(monkeypatch):
+    """Most existing provider/usage tests were written for Claude as the default; the real
+    default in config/search.yaml is now gemini (tests of that default unset the env var)."""
+    monkeypatch.setenv("JOBHUNTER_LLM_PROVIDER", "claude")
 
 
 @pytest.fixture

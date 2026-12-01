@@ -150,14 +150,23 @@ CREATE TABLE IF NOT EXISTS llm_calls (
 );
 CREATE INDEX IF NOT EXISTS idx_llm_calls_at ON llm_calls(at);
 
--- The subscription's own session / weekly usage, read from `claude -p /usage` (llm/usage.py).
+-- The subscription's own session / weekly usage, read from `claude -p /usage` or `agy -p /usage` (llm/usage.py).
 CREATE TABLE IF NOT EXISTS llm_quota_snapshots (
-    id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    at           TEXT NOT NULL DEFAULT (datetime('now')),
-    session_pct  INTEGER,
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    at             TEXT NOT NULL DEFAULT (datetime('now')),
+    provider       TEXT NOT NULL DEFAULT 'claude',
+    session_pct    INTEGER,
     session_resets TEXT NOT NULL DEFAULT '',
-    week_pct     INTEGER,
-    week_resets  TEXT NOT NULL DEFAULT ''
+    week_pct       INTEGER,
+    week_resets    TEXT NOT NULL DEFAULT ''
+);
+
+-- Runtime toggles persisted in SQLite (e.g. active LLM provider) so CLI, web and launchd jobs
+-- share one switch without modifying git-tracked YAML.
+CREATE TABLE IF NOT EXISTS app_settings (
+    key        TEXT PRIMARY KEY,
+    value      TEXT NOT NULL,
+    updated_at TEXT DEFAULT (datetime('now'))
 );
 
 CREATE TABLE IF NOT EXISTS filter_rules (
@@ -323,6 +332,9 @@ MIGRATIONS = {
     "source_fetch_state": {
         "cursor": "TEXT DEFAULT ''",
         "done": "INTEGER DEFAULT 0",
+    },
+    "llm_quota_snapshots": {
+        "provider": "TEXT NOT NULL DEFAULT 'claude'",
     },
 }
 
@@ -1450,12 +1462,32 @@ def llm_calls_since(conn: sqlite3.Connection, since: str = "") -> list[sqlite3.R
     return conn.execute("SELECT * FROM llm_calls WHERE at >= ? ORDER BY id", (since,)).fetchall()
 
 
-def record_quota_snapshot(conn: sqlite3.Connection, quota: dict) -> None:
+def record_quota_snapshot(conn: sqlite3.Connection, quota: dict, provider: str = "claude") -> None:
     conn.execute(
-        "INSERT INTO llm_quota_snapshots (session_pct, session_resets, week_pct, week_resets) "
-        "VALUES (?, ?, ?, ?)",
-        (quota.get("session_pct"), quota.get("session_resets", ""),
+        "INSERT INTO llm_quota_snapshots (provider, session_pct, session_resets, week_pct, week_resets) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (provider, quota.get("session_pct"), quota.get("session_resets", ""),
          quota.get("week_pct"), quota.get("week_resets", "")),
+    )
+
+
+def latest_quota_snapshot(conn: sqlite3.Connection, provider: str = "claude") -> sqlite3.Row | None:
+    return conn.execute(
+        "SELECT * FROM llm_quota_snapshots WHERE provider = ? ORDER BY id DESC LIMIT 1",
+        (provider,),
+    ).fetchone()
+
+
+def get_setting(conn: sqlite3.Connection, key: str, default: str = "") -> str:
+    row = conn.execute("SELECT value FROM app_settings WHERE key = ?", (key,)).fetchone()
+    return row["value"] if row else default
+
+
+def set_setting(conn: sqlite3.Connection, key: str, value: str) -> None:
+    conn.execute(
+        "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, datetime('now')) "
+        "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')",
+        (key, value),
     )
 
 

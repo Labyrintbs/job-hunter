@@ -78,9 +78,22 @@ def main(argv: list[str] | None = None) -> int:
     p_cv.add_argument("--pdf", help="path to your revised PDF (for upload)")
     p_cv.add_argument("--tex", help="path to your revised .tex (optional)")
 
-    sub.add_parser("llm-status", help="show which LLM backend is active")
-    sub.add_parser("llm-baseline", help="one tiny logged LLM call: the input tokens every call "
-                   "pays before our own prompt (shown on the /usage page)")
+    sub.add_parser("llm-status", help="show active LLM provider, fallback setting, and available backends")
+    p_llm_use = sub.add_parser("llm-use", help="switch the active LLM provider (claude | gemini) persisted in SQLite")
+    p_llm_use.add_argument("provider", choices=list(provider.PROVIDERS), nargs="?",
+                           help="provider to activate (omit to only change --fallback)")
+    p_llm_use.add_argument("--fallback", dest="fallback", action="store_true", default=None,
+                           help="auto-retry on the other CLI provider if the active one fails")
+    p_llm_use.add_argument("--no-fallback", dest="fallback", action="store_false",
+                           help="disable cross-provider auto-fallback")
+    p_llm_use.add_argument("--gemini-3p-fallback", dest="gemini_3p_fallback", action="store_true", default=None,
+                           help="retry on Google-subscription Claude (agy) when Gemini quota runs out")
+    p_llm_use.add_argument("--no-gemini-3p-fallback", dest="gemini_3p_fallback", action="store_false",
+                           help="disable Google-subscription Claude fallback on Gemini quota errors")
+    p_baseline = sub.add_parser("llm-baseline", help="one tiny logged LLM call: the input tokens every call "
+                                "pays before our own prompt (shown on the /usage page)")
+    p_baseline.add_argument("--provider", choices=list(provider.PROVIDERS), default=None,
+                            help="measure this provider instead of the active one")
 
     p_run = sub.add_parser("run", help="one scheduled run: fetch + judge new jobs (cron target)")
     p_run.add_argument("--no-judge", action="store_true")
@@ -292,13 +305,34 @@ def main(argv: list[str] | None = None) -> int:
         return int(status)
 
     if args.command == "llm-status":
-        print(f"LLM backend: {provider.backend()} (available={provider.available()})")
+        st = provider.status()
+        print(f"Active provider: {st['provider']} (backend={st['backend']}, available={st['available']}, "
+              f"gemini_3p_fallback={st['gemini_3p_fallback']}, auto_fallback={st['fallback']})")
+        for name, info in st["providers"].items():
+            mark = "*" if name == st["provider"] else " "
+            alt = f"  quota-alt={info['alt_model']}" if info.get("alt_model") else ""
+            print(f"  {mark} {name:6s}  backend={info['backend']:13s}  models={info['model']} / {info['fast_model']}{alt}")
+        return 0
+
+    if args.command == "llm-use":
+        if args.provider is None and args.fallback is None and args.gemini_3p_fallback is None:
+            print("specify a provider (claude | gemini) and/or --fallback / --gemini-3p-fallback")
+            return 1
+        if args.provider is not None:
+            provider.set_active_provider(args.provider)
+        if args.fallback is not None:
+            provider.set_auto_fallback(args.fallback)
+        if args.gemini_3p_fallback is not None:
+            provider.set_gemini_3p_fallback(args.gemini_3p_fallback)
+        st = provider.status()
+        print(f"Active provider: {st['provider']} (backend={st['backend']}, "
+              f"gemini_3p_fallback={st['gemini_3p_fallback']}, auto_fallback={st['fallback']})")
         return 0
 
     if args.command == "llm-baseline":
         from .llm import usage
         db.init_db()
-        print(usage.measure_baseline())
+        print(usage.measure_baseline(provider_name=args.provider))
         return 0
 
     if args.command == "judge":

@@ -475,7 +475,11 @@ market_trend:
     - { label: "DevOps", param: codeROME, code: M1827 }
     - { label: "Cybersecurity", param: codeROME, code: M1856 }
 
-# LLM call options. dedup_slim runs the duplicate-check calls without the CLI's default setup
-# (far fewer tokens per call); scripts/eval_dedup_slim.py checks it still judges as well.
+# LLM call options. provider / fallback are defaults when no runtime switch (app_settings) or
+# JOBHUNTER_LLM_PROVIDER / JOBHUNTER_LLM_FALLBACK env var is set -- see llm/provider.py.
+# dedup_slim runs Claude CLI duplicate checks without its default setup (scripts/eval_dedup_slim.py).
 llm:
+  provider: gemini
+  gemini_3p_fallback: true
+  fallback: false
   dedup_slim: true
