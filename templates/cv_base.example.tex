@@ -1,0 +1,124 @@
+%-------------------------
+% Anonymized Example Master CV for Job Hunter
+% Use this structure when converting a new user's PDF/Word/text resume into
+% templates/cv_base_1page.tex (or cv_base.tex) so snippet_bank.py can parse it.
+%------------------------
+
+\documentclass[a4paper,11pt]{article}
+
+\usepackage{latexsym}
+\usepackage{titlesec}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\usepackage{fontawesome5}
+\usepackage{multicol}
+\usepackage{ragged2e}
+\usepackage{needspace}
+\usepackage[top=0.15in, bottom=0.3in, left=0.4in, right=0.4in]{geometry}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\urlstyle{same}
+\flushbottom
+\vbadness=10000
+\clubpenalty=10000 \widowpenalty=10000
+\justifying
+\setlength{\tabcolsep}{0in}
+
+\titleformat{\section}{\vspace{-4pt}\scshape\raggedright\large\bfseries}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+\titlespacing*{\section}{0pt}{1.8ex plus 10pt minus .2ex}{1.6ex plus .2ex}
+\let\oldsection\section
+\renewcommand{\section}[1]{\needspace{5\baselineskip}\oldsection{#1}}
+
+\newcommand{\resumeItem}[1]{\item\small{{#1 \vspace{-2pt}}}}
+\newcommand{\resumeSubheading}[4]{
+  \vspace{-2pt}\item
+    \begin{tabular*}{1.0\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} & \textbf{\small #2} \\
+      \textit{\small#3} & \textit{\small #4} \\
+    \end{tabular*}\vspace{-7pt}
+}
+\newcommand{\resumeProjectHeadingFourItemResearch}[4]{
+    \vspace{-2pt}\item
+    \begin{tabular*}{1.001\textwidth}{l@{\extracolsep{\fill}}r}
+      #1 & \textbf{#2}\\
+      {#3} & \textnormal{#4} \\
+    \end{tabular*}\vspace{-7pt}
+}
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.0in, label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
+
+\begin{document}
+
+%----------HEADING----------
+\vspace*{-0.2in}
+\begin{center}
+    {\LARGE \scshape Alex Example} \\[2pt]
+    \small Paris, France $|$ (+33) 06 00 00 00 00 $|$
+    \href{mailto:alex@example.com}{alex@example.com} $|$
+    \href{https://linkedin.com/in/alex-example}{linkedin.com/in/alex-example} \\
+    {Seeking a Machine Learning role, \textbf{available immediately} — Paris, open to mobility} \\
+    {Work permit: \textbf{Authorized to work in France}}
+    \vspace{-5pt}
+\end{center}
+
+%SUMMARY-BEGIN
+\noindent\small{Machine Learning Engineer with hands-on experience in LLM pipelines and backend Python systems.}\par
+\vspace{-4pt}
+%SUMMARY-END
+\vspace{6pt}
+
+%-----------EDUCATION-----------
+\section{EDUCATION}
+  \resumeSubHeadingListStart
+    \resumeSubheading
+    {Master of Science in Computer Science}{09/2024 -- 09/2026}
+    {Example University}{Paris, France}
+    \resumeItemListStart
+      \resumeItem{\textit{Major Modules}: Machine Learning, Natural Language Processing, Distributed Systems, Databases}
+    \resumeItemListEnd
+  \resumeSubHeadingListEnd
+
+%-----------PROFESSIONAL EXPERIENCE-----------
+\section{PROFESSIONAL EXPERIENCE}
+  \resumeSubHeadingListStart
+    \resumeSubheading
+      {Example Tech}{03/2026 -- 08/2026}
+      {Machine Learning Engineer Intern}{Paris, France}
+      \resumeItemListStart
+        \resumeItem{Built an evaluation and retrieval pipeline in Python and PyTorch, improving extraction accuracy by 8\% while cutting latency by 30\%.}
+      \resumeItemListEnd
+  \resumeSubHeadingListEnd
+
+%-----------PROJECTS & RESEARCH-----------
+\needspace{8\baselineskip}
+\section{PROJECTS \& RESEARCH EXPERIENCE}
+  \resumeSubHeadingListStart
+    \resumeProjectHeadingFourItemResearch
+      {\textbf{Example RAG Service}}{10/2026 -- 11/2026}
+      {Personal Project}{Paris, France}
+      \resumeItemListStart
+        \resumeItem{Built a hybrid search and citation-checked RAG API with FastAPI, PostgreSQL/pgvector, and Docker, evaluated on a 100-question benchmark.}
+      \resumeItemListEnd
+  \resumeSubHeadingListEnd
+
+%-----------SKILLS-----------
+\section{SKILLS}
+ \begin{itemize}[leftmargin=0in, label={}]
+    \small{\item{
+    \textbf{Programming \& Tools:} Python, SQL, FastAPI, PostgreSQL, Docker, Git, pytest\\
+    \textbf{Machine Learning:} PyTorch, scikit-learn, Transformers, RAG, Evaluation\\
+    \textbf{Languages:} English (fluent), French (professional)
+    }}
+ \end{itemize}
+
+\end{document}

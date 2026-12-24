@@ -5,4 +5,5 @@ __pycache__/
 .env.*
 /data
 config/secrets.yaml
+config/candidate.yaml
 .DS_Store

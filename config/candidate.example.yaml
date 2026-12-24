@@ -1,0 +1,30 @@
+# Copy to config/candidate.yaml (gitignored) or run the `onboard_user` MCP prompt
+# to have your LLM fill this out for you.
+name: "Alex Example"
+email: "alex@example.com"
+location: "Paris, France"
+availability: "available immediately"
+
+# Target role and seniority calibration
+target_roles:
+  - "Machine Learning Engineer"
+  - "AI Engineer"
+seniority: "junior"            # junior | mid | senior
+max_required_years: 3
+
+# Geography & work authorization
+primary_country: "France"
+relocation_countries: []       # e.g. ["Netherlands", "Germany", "Belgium"]
+open_to_remote_eu: true
+languages: ["en", "fr"]
+work_authorization: "Authorized to work in France"
+outside_primary_permit: "Requires employer work-permit sponsorship (EU Blue Card / local permit)"
+salary_floor_eur: 40000        # 0 to disable
+
+# Short summary of your core strengths and preferences (used by LLM judging & outreach)
+strengths:
+  - "LLM / NLP engineering (RAG, evaluation, fine-tuning)"
+  - "Backend Python APIs and production ML pipelines"
+avoid:
+  - "Pure sales / pre-sales roles"
+  - "Staffing agencies / pure consulting missions"

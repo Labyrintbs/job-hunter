@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import shutil
+from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
@@ -12,6 +14,9 @@ CONFIG_PATH = REPO_ROOT / "config" / "search.yaml"
 SCORING_PATH = REPO_ROOT / "config" / "scoring.yaml"
 COMPANIES_PATH = REPO_ROOT / "config" / "companies.yaml"
 JUDGE_PREFERENCES_PATH = REPO_ROOT / "config" / "judge_preferences.yaml"
+CANDIDATE_PATH = REPO_ROOT / "config" / "candidate.yaml"
+CANDIDATE_EXAMPLE_PATH = REPO_ROOT / "config" / "candidate.example.yaml"
+BACKUP_DIR = Path.home() / ".jobhunter-backups"
 
 
 def load_search_config(path: Path | None = None) -> dict:
@@ -55,3 +60,26 @@ def load_standing_preferences(path: Path | None = None) -> list[str]:
         return []
     with open(path, "r", encoding="utf-8") as f:
         return (yaml.safe_load(f) or {}).get("standing_preferences") or []
+
+
+def load_candidate_config(path: Path | None = None) -> dict:
+    """User-specific candidate profile (config/candidate.yaml). Returns {} when
+    not created yet so existing single-user defaults stay untouched."""
+    path = path or CANDIDATE_PATH
+    if not path.exists():
+        return {}
+    with open(path, "r", encoding="utf-8") as f:
+        return yaml.safe_load(f) or {}
+
+
+def backup_user_file(path: Path, backup_dir: Path | None = None) -> Path | None:
+    """Save a timestamped backup outside ~/Documents (iCloud) before an automated
+    tool overwrites a user-curated config or CV template."""
+    if not path.exists():
+        return None
+    dest_dir = backup_dir or BACKUP_DIR
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    dest = dest_dir / f"{path.stem}.{stamp}{path.suffix}"
+    shutil.copy2(path, dest)
+    return dest

@@ -78,6 +78,11 @@ def main(argv: list[str] | None = None) -> int:
     p_cv.add_argument("--pdf", help="path to your revised PDF (for upload)")
     p_cv.add_argument("--tex", help="path to your revised .tex (optional)")
 
+    p_prep = sub.add_parser("prep", help="interview preparation: question datasets and review")
+    p_prep.add_argument("action", choices=["import", "import-notes", "list", "report"])
+    p_prep.add_argument("--file", help="one dataset YAML (default: every file in jobhunter/prep/bank/)")
+    p_prep.add_argument("--session", type=int, help="report: also list this session's answers (default: the latest)")
+
     sub.add_parser("llm-status", help="show active LLM provider, fallback setting, and available backends")
     p_llm_use = sub.add_parser("llm-use", help="switch the active LLM provider (claude | gemini) persisted in SQLite")
     p_llm_use.add_argument("provider", choices=list(provider.PROVIDERS), nargs="?",
@@ -197,6 +202,31 @@ def main(argv: list[str] | None = None) -> int:
     p_history = sub.add_parser("history", help="run the Streamlit history/funnel dashboard")
     p_history.add_argument("--host", default="127.0.0.1")
     p_history.add_argument("--port", type=int, default=8501)
+
+    p_sd = sub.add_parser("startups-discover", help="discover newly funded small startups from RSS feeds")
+    p_sd.add_argument("--max-per-feed", type=int, default=25)
+
+    p_sp = sub.add_parser("startups-process", help="enrich and 4-aspect LLM-judge top unjudged startups")
+    p_sp.add_argument("--limit", type=int, default=10)
+
+    p_sa = sub.add_parser("startups-add", help="manually add a small target startup")
+    p_sa.add_argument("name")
+    p_sa.add_argument("website", nargs="?", default="")
+    p_sa.add_argument("--country", default="France")
+    p_sa.add_argument("--stage", default="")
+    p_sa.add_argument("--summary", default="")
+
+    p_sl = sub.add_parser("startups-list", help="list discovered target startups")
+    p_sl.add_argument("--country", default="")
+    p_sl.add_argument("--all", action="store_true", help="include filtered startups")
+    p_sl.add_argument("--limit", type=int, default=30)
+
+    p_out = sub.add_parser("outreach", help="draft spontaneous cold email + 1-page CV for a startup")
+    p_out.add_argument("startup_id", type=int)
+    p_out.add_argument("--lang", choices=["en", "fr"], default=None)
+    p_out.add_argument("--no-cv", action="store_true")
+
+    sub.add_parser("mcp", help="run the local Model Context Protocol (MCP) server over stdio")
 
     args = parser.parse_args(argv)
 
@@ -637,6 +667,58 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\n{len(arts)} version(s)")
         return 0
 
+    if args.command == "prep":
+        from .prep import bank, store
+        db.init_db()
+        with db.connect() as conn:
+            if args.action == "import":
+                try:
+                    results = ({Path(args.file).name: bank.import_file(conn, Path(args.file))}
+                               if args.file else bank.import_all(conn))
+                except bank.BankError as e:
+                    print(f"error: {e}")
+                    return 1
+                for name, c in results.items():
+                    print(f"{name}: {c['added']} added, {c['changed']} changed, {c['unchanged']} unchanged")
+                return 0
+            if args.action == "import-notes":
+                from .prep import notes
+                try:
+                    res = notes.import_notes(conn)
+                except notes.NoteError as e:
+                    print(f"error: {e}")
+                    return 1
+                print(f"{res['imported']} note file(s) imported")
+                for m in res["missing"]:
+                    print(f"  no such question: {m}")
+                return 1 if res["missing"] else 0
+            if args.action == "report":
+                for d in store.list_datasets(conn):
+                    r = store.report(conn, d["id"])
+                    print(f"== {d['name']}: {r['attempts']} graded answers")
+                    for topic, t in sorted(r["topics"].items()):
+                        print(f"  {topic:12s} {t['right']}/{t['n']}")
+                    print(f"  wrong (key, confidence, seen before): {r['wrong']}")
+                    print(f"  right but guessed: {r['guessed_right']}")
+                    print(f"  sure but wrong:    {r['sure_but_wrong']}")
+                    print(f"  needs practice:    {r['needs_practice']}")
+                    print(f"  first-time answers right: {r['unseen_right']}/{r['unseen_total']}")
+                    print(f"  minutes by language: {r['minutes_by_lang']}")
+                    print(f"  comments: {r['comments']}")
+                last = args.session or (conn.execute("SELECT MAX(id) FROM prep_sessions").fetchone()[0])
+                if last:
+                    print(f"\n== session {last}, answer by answer")
+                    for a in store.session_detail(conn, last):
+                        print(f"  {a['key']:7s} given={a['given']}{' none' if a['none_chosen'] else ''} "
+                              f"right={a['right_answers']} correct={a['correct']} {a['confidence']} "
+                              f"{a['seconds']}s seen={a['seen_before']} text={a['answer_text'][:60]!r} "
+                              f"comment={a['comment']!r}")
+                return 0
+            for d in store.list_datasets(conn):
+                done = {k: v for k, v in d["counts"].items() if v}
+                print(f"#{d['id']} {d['name']}  [{d['project_name'] or 'shared'}]  {d['total']} questions  {done}")
+        return 0
+
     if args.command == "export":
         from .config import DATA_DIR
         out = args.out or (DATA_DIR / "export")
@@ -671,6 +753,67 @@ def main(argv: list[str] | None = None) -> int:
             sys.executable, "-m", "streamlit", "run", str(app_path),
             "--server.address", args.host, "--server.port", str(args.port),
         ])
+        return 0
+
+    if args.command == "startups-discover":
+        from .startups import pipeline as sp
+        stats = sp.discover_startups(max_articles_per_feed=args.max_per_feed)
+        print(f"feeds_ok={stats['feeds_ok']} articles={stats['articles_scanned']} "
+              f"funding={stats['funding_articles']} extracted={stats['extracted']} "
+              f"new={stats['new']} filtered={stats['filtered']} updated={stats['updated']}")
+        if stats["feeds_failed"]:
+            print("  warnings:", "; ".join(stats["feeds_failed"]))
+        return 0
+
+    if args.command == "startups-process":
+        from .startups import pipeline as sp
+        res = sp.process_startups(limit=args.limit)
+        print(f"candidates={res['candidates']} enriched={res['enriched']} judged={res['judged']}")
+        for r in res["results"]:
+            print(f"  #{r['id']} [{r['llm_score']:3d} {r['llm_verdict']:7s}] "
+                  f"(T={r['score_tech']} H={r['score_hiring']} V={r['score_visa_lang']} C={r['score_competition']}) "
+                  f"{r['name']} ({r['country']})"
+                  + (f" ats={r['detected_ats']}" if r["detected_ats"] else "")
+                  + (f" careers={r['careers_url']}" if r["careers_url"] else ""))
+        return 0
+
+    if args.command == "startups-add":
+        from .startups import pipeline as sp
+        r = sp.add_startup(args.name, args.website, country=args.country,
+                           summary=args.summary, stage=args.stage)
+        print(f"startup #{r['id']} (new={r['is_new']}) country={r['country']} "
+              f"rule_score={r['rule_score']} in_ats={r['in_ats']} jobs_count={r['jobs_count']}")
+        return 0
+
+    if args.command == "startups-list":
+        db.init_db()
+        with db.connect() as conn:
+            rows = db.list_startups(conn, country=args.country,
+                                    filtered=None if args.all else 0, limit=args.limit)
+        for r in rows:
+            sc = f"L:{r['llm_score']:3d}" if r["llm_score"] is not None else f"R:{r['rule_score']:3d}"
+            axes = (f" T={r['score_tech']} H={r['score_hiring']} V={r['score_visa_lang']} C={r['score_competition']}"
+                    if r["llm_score"] is not None else "")
+            filt = f" [FILTERED: {r['filter_reason']}]" if r["filtered"] else ""
+            print(f"#{r['id']:3d} [{sc}]{axes} {r['country']:11s} {r['name'][:28]:28s} "
+                  f"{r['funding_stage'][:8]:8s} {r['funding_amount'][:10]:10s}{filt}")
+        print(f"\n{len(rows)} startup(s)")
+        return 0
+
+    if args.command == "outreach":
+        from .apply.outreach import generate_outreach
+        res = generate_outreach(args.startup_id, language=args.lang, with_cv=not args.no_cv)
+        if res.get("error"):
+            print(f"error: {res['error']}")
+            return 1
+        print(f"email: {res['email_path']} (lang={res['language']})")
+        if res.get("cv_pdf"):
+            print(f"cv:    {res['cv_pdf']}")
+        return 0
+
+    if args.command == "mcp":
+        from .mcp_server import run_stdio
+        run_stdio()
         return 0
 
     return 1
