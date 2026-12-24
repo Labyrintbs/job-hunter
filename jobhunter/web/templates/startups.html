@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="filters">
+  <span class="pill">{{ n_total }} startups · {{ startups|length }} shown</span>
+  {% for s in statuses %}
+    <a class="pill{% if active_status == s %} on{% endif %}" href="/startups?status={{ s }}{% if country %}&country={{ country }}{% endif %}">{{ s }} · {{ status_counts.get(s, 0) }}</a>
+  {% endfor %}
+  {% if active_status %}<a class="pill" href="/startups{% if country %}?country={{ country }}{% endif %}">✕ clear</a>{% endif %}
+  <span class="grow"></span>
+  {% if filtered %}
+    <a class="pill" href="/startups" style="border-color:var(--accent)">← back to startups</a>
+  {% else %}
+    <a class="pill" href="/startups?filtered=1">🕳 filtered · {{ n_filtered }}</a>
+  {% endif %}
+  {% if countries_order %}
+  <span class="muted">country</span>
+  <a class="pill{% if not country %} on{% endif %}" href="/startups{% if active_status %}?status={{ active_status }}{% endif %}">all</a>
+  {% for c in countries_order %}
+    <a class="pill{% if country|lower == c|lower %} on{% endif %}" href="/startups?{% if active_status %}status={{ active_status }}&{% endif %}country={{ c }}">{{ c }} · {{ country_counts.get(c, 0) }}</a>
+  {% endfor %}
+  {% endif %}
+</div>
+
+<form method="post" action="/startups/add" style="display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 14px; align-items:center;">
+  <input name="name" required placeholder="Add startup name..." style="width:160px; background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:5px;">
+  <input name="website" placeholder="https://..." style="width:200px; background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:5px;">
+  <select name="country" style="background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:5px;">
+    <option>France</option><option>Netherlands</option><option>Belgium</option><option>Germany</option><option>Luxembourg</option><option>Ireland</option>
+  </select>
+  <input name="stage" placeholder="stage (seed/series_a)" style="width:130px; background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:5px;">
+  <input name="summary" placeholder="what they build..." style="flex:1; min-width:200px; background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:5px;">
+  <button class="ghost" type="submit">+ add startup</button>
+</form>
+
+<table>
+  <thead>
+    <tr><th>#</th><th>Rule</th><th>LLM (T/H/V/C)</th><th>Startup</th><th>Country</th><th>Links / ATS</th><th>Evaluation / Summary</th><th>Status</th><th>Outreach</th></tr>
+  </thead>
+  <tbody>
+  {% for s in startups %}
+    <tr>
+      <td class="muted">{{ s["id"] }}</td>
+      <td class="score">{{ s["rule_score"] }}</td>
+      <td>
+        {% if s["llm_score"] is not none %}
+          <span class="score" title="{{ s['llm_reasons'] }}">{{ s["llm_score"] }}</span>
+          <div class="muted" style="font-size:11px">{{ s["llm_verdict"] }}</div>
+          <div class="muted" style="font-size:10px; white-space:nowrap">T:{{ s["score_tech"] }} H:{{ s["score_hiring"] }} V:{{ s["score_visa_lang"] }} C:{{ s["score_competition"] }}</div>
+        {% else %}
+          <button class="ghost" style="padding:4px 8px; font-size:12px;" onclick="runAction(this, '/startups/{{ s['id'] }}/process', d => d.ok)">eval</button>
+        {% endif %}
+      </td>
+      <td>
+        {% if s["website"] %}<a href="{{ s['website'] }}" target="_blank" rel="noopener"><strong>{{ s["name"] }}</strong></a>{% else %}<strong>{{ s["name"] }}</strong>{% endif %}
+        <div class="muted" style="font-size:11px">
+          {{ s["funding_stage"] }} {{ s["funding_amount"] }} {% if s["funded_at"] %}· {{ s["funded_at"] }}{% endif %}
+          · {{ s["source"] }}
+        </div>
+        {% if s["in_ats"] %}<span class="pill" style="font-size:10px; padding:1px 6px">in ATS</span>{% endif %}
+        {% if s["jobs_count"] %}<span class="pill" style="font-size:10px; padding:1px 6px">{{ s["jobs_count"] }} job(s)</span>{% endif %}
+      </td>
+      <td class="muted">{{ s["country"] }}{% if s["city"] %}<div style="font-size:11px">{{ s["city"] }}</div>{% endif %}</td>
+      <td style="font-size:12px; white-space:nowrap">
+        {% if s["careers_url"] %}<a href="{{ s['careers_url'] }}" target="_blank" rel="noopener">careers</a><br>{% endif %}
+        {% if s["contact_email"] %}<span class="muted">{{ s["contact_email"] }}</span><br>{% endif %}
+        {% if s["detected_ats"] %}
+          <span class="pill" style="font-size:10px; padding:1px 6px">{{ s["detected_ats"] }}</span>
+          {% if not s["in_ats"] %}
+          <button class="ghost" style="padding:2px 6px; font-size:11px;" onclick="runAction(this, '/startups/{{ s['id'] }}/promote', d => d.ok)">+ATS</button>
+          {% endif %}
+        {% endif %}
+      </td>
+      <td class="reasons" style="max-width:360px">
+        {% if s["filtered"] and s["filter_reason"] %}<span style="color:var(--danger)">{{ s["filter_reason"] }}</span><br>{% endif %}
+        {% if s["llm_reasons"] %}{{ s["llm_reasons"] }}{% else %}<span class="muted">{{ s["summary"] }}</span>{% endif %}
+      </td>
+      <td>
+        <select onchange="setStartupStatus(this, {{ s['id'] }})">
+          {% for st in statuses %}
+            <option value="{{ st }}" {% if st == s["outreach_status"] %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </td>
+      <td style="white-space:nowrap">
+        {% if s["outreach_path"] %}<a href="/startups/{{ s['id'] }}/email" target="_blank">email</a> {% endif %}
+        {% if s["cv_pdf_path"] %}<a href="/startups/{{ s['id'] }}/cv.pdf" target="_blank">CV</a> {% endif %}
+        <button class="ghost" style="padding:4px 7px; font-size:12px;" onclick="runAction(this, '/startups/{{ s['id'] }}/outreach', d => d.ok)">
+          {% if s["outreach_path"] %}↻{% else %}draft{% endif %}
+        </button>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<script>
+async function setStartupStatus(sel, id) {
+  const body = new URLSearchParams({ status: sel.value });
+  const r = await fetch('/startups/' + id + '/status', { method: 'POST', body });
+  sel.style.outline = r.ok ? '2px solid #35c46a' : '2px solid #e5534b';
+  setTimeout(() => sel.style.outline = 'none', 700);
+}
+</script>
+{% endblock %}

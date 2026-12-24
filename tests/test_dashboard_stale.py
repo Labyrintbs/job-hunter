@@ -210,3 +210,47 @@ def test_direct_apply_pill_lists_only_company_board_jobs(tmp_db):
     text = client.get("/", params={"direct": 1}).text
     assert "Direct Job" in text and "Board Job" not in text
     assert "direct apply · 1" in text
+
+
+def test_country_filter_narrows_cv_ready_and_preserves_sort(tmp_db):
+    with db.connect() as conn:
+        fr_id, _ = db.upsert_job(conn, Job(source="wttj", external_id="c1", title="Paris Role",
+                                           company="FrCo", location="Paris, France", url="http://x/c1"), 70, "r")
+        de_id, _ = db.upsert_job(conn, Job(source="linkedin", external_id="c2", title="Berlin Role",
+                                           company="DeCo", location="Berlin, Germany", url="http://x/c2"), 75, "r")
+        nl_id, _ = db.upsert_job(conn, Job(source="linkedin", external_id="c3", title="Amsterdam Role",
+                                           company="NlCo", location="Amsterdam, Netherlands", url="http://x/c3"), 80, "r")
+        for jid in (fr_id, de_id, nl_id):
+            db.update_status(conn, jid, "cv_ready")
+
+    client = TestClient(app)
+    html = client.get("/", params={"status": "cv_ready", "country": "Germany", "sort": "fetched_at"}).text
+    assert "Berlin Role" in html
+    assert "Paris Role" not in html and "Amsterdam Role" not in html
+    # All countries present in cv_ready stay visible with their counts so the user can switch
+    assert "France · 1" in html and "Germany · 1" in html and "Netherlands · 1" in html
+    assert "country=Germany&amp;sort=score" in html or "country=Germany&sort=score" in html
+
+
+def test_test_status_shows_alert_banner_and_updates_deadline(tmp_db):
+    with db.connect() as conn:
+        jid, _ = db.upsert_job(conn, Job(source="wttj", external_id="t1", title="GenAI Role",
+                                         company="Deloitte", location="Paris", url="http://x/t1"), 70, "r")
+    client = TestClient(app)
+    assert client.post("/status", data={"job_id": jid, "status": "test"}).json()["ok"] is True
+    assert client.post("/test-due", data={"job_id": jid, "due_at": "2099-01-15"}).json()["ok"] is True
+
+    html = client.get("/").text
+    assert "Pending online test (1)" in html
+    assert "Deloitte" in html and "2099-01-15" in html
+    assert 'type="date" value="2099-01-15"' in html
+
+
+def test_dashboard_renders_direct_apply_link_when_apply_url_is_set(tmp_db):
+    with db.connect() as conn:
+        jid, _ = db.upsert_job(conn, Job(source="eures", external_id="eu1", title="CT AI Scientist",
+                                         company="Philips", location="Germany", url="https://eures/1"), 80, "r")
+        db.set_apply_url(conn, jid, "https://www.careers.philips.com/de/de/job/586913")
+    html = TestClient(app).get("/").text
+    assert 'href="https://www.careers.philips.com/de/de/job/586913"' in html
+    assert ">apply ↗</a>" in html

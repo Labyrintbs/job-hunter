@@ -23,6 +23,11 @@ TEMPLATES.env.globals["is_esn"] = lambda company: match.is_esn(company or "", _E
 
 app = FastAPI(title="Job Hunter")
 
+from .prep_pages import router as prep_router  # noqa: E402  (imports TEMPLATES from this module)
+app.include_router(prep_router)
+from .startups_pages import router as startups_router  # noqa: E402
+app.include_router(startups_router)
+
 
 @app.on_event("startup")
 def _startup() -> None:
@@ -33,11 +38,13 @@ def _startup() -> None:
 def dashboard(request: Request, status: str | None = None, min_score: int = 0,
               filtered: int = 0, dismissed: int = 0, stale: int = 0,
               interested: int = 0, stuck: int = 0, review: int = 0, direct: int = 0,
-              sort: str = "score", q: str = ""):
-    days = load_search_config().get("staleness_days", 14)
+              sort: str = "score", country: str = "", q: str = ""):
+    cfg = load_search_config()
+    days = cfg.get("staleness_days", 14)
     exclude = ("unavailable", "rejected") if not (
         status or dismissed or interested or filtered or stale or stuck or review) else ()
     sort = sort if sort in db.SORT_ORDERS else "score"
+    country = country.strip()
     q = q.strip()
     with db.connect() as conn:
         if q:
@@ -72,6 +79,14 @@ def dashboard(request: Request, status: str | None = None, min_score: int = 0,
             jobs = [j for j in jobs if j["cv_note"]]
         if direct:
             jobs = [j for j in jobs if j["source"] in DIRECT_APPLY_SOURCES]
+        # Count countries on the active view before applying the country filter so
+        # the user can switch countries while seeing each country's count.
+        country_counts: dict[str, int] = {}
+        for j in jobs:
+            c = match.detect_country(j["location"], cfg)
+            country_counts[c] = country_counts.get(c, 0) + 1
+        if country:
+            jobs = [j for j in jobs if match.detect_country(j["location"], cfg).lower() == country.lower()]
         n_direct = conn.execute(
             f"SELECT COUNT(*) FROM jobs j JOIN applications a ON a.job_id = j.id WHERE j.filtered = 0 "
             f"AND a.status NOT IN ('unavailable', 'rejected') "
@@ -84,6 +99,7 @@ def dashboard(request: Request, status: str | None = None, min_score: int = 0,
         n_stale = db.stale_count(conn, days)
         n_interested = db.interested_count(conn)
         n_stuck = db.stuck_enrichment_count(conn)
+        upcoming_tests = db.upcoming_tests(conn)
         dup_map = db.possible_duplicates_map(conn)
         dup_ids = {i for ids in dup_map.values() for i in ids}
         dup_jobs = {}
@@ -123,12 +139,17 @@ def dashboard(request: Request, status: str | None = None, min_score: int = 0,
             "n_direct": n_direct,
             "n_review": n_review,
             "sort": sort,
+            "country": country,
+            "country_counts": country_counts,
+            "countries_order": [c for c in match.DASHBOARD_COUNTRIES
+                                if country_counts.get(c, 0) > 0 or c.lower() == country.lower()],
             "q": q,
             "n_filtered": n_filtered,
             "n_dismissed": n_dismissed,
             "n_stale": n_stale,
             "n_interested": n_interested,
             "n_stuck": n_stuck,
+            "upcoming_tests": upcoming_tests,
             "dismiss_reasons": db.DISMISS_REASONS,
             "total": sum(counts.values()),
             "llm_available": provider.available(),
@@ -157,6 +178,13 @@ def set_status(job_id: int = Form(...), status: str = Form(...)):
     with db.connect() as conn:
         db.update_status(conn, job_id, status)
     return JSONResponse({"ok": True, "job_id": job_id, "status": status})
+
+
+@app.post("/test-due")
+def set_test_due(job_id: int = Form(...), due_at: str = Form("")):
+    with db.connect() as conn:
+        db.set_test_due(conn, job_id, due_at)
+    return JSONResponse({"ok": True, "job_id": job_id, "due_at": due_at})
 
 
 @app.post("/filter/restore/{job_id}")

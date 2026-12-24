@@ -53,6 +53,8 @@
       <a href="/kanban" class="{% if request.url.path == '/kanban' %}active{% endif %}">Kanban</a>
       <a href="/rules" class="{% if request.url.path == '/rules' %}active{% endif %}">Rules</a>
       <a href="/companies" class="{% if request.url.path == '/companies' %}active{% endif %}">Companies</a>
+      <a href="/startups" class="{% if request.url.path.startswith('/startups') %}active{% endif %}">🚀 Startups</a>
+      <a href="/prep" class="{% if request.url.path.startswith('/prep') %}active{% endif %}">🎯 Prep</a>
       <a href="/market" class="{% if request.url.path == '/market' %}active{% endif %}">📊 IT Market Trend</a>
       <a href="/usage" class="{% if request.url.path == '/usage' %}active{% endif %}">🔢 LLM Usage</a>
       <a href="http://127.0.0.1:8501" target="_blank" title="Streamlit funnel/timeline dashboard (jobhunter history)">📈 History</a>
@@ -73,8 +75,16 @@
     async function setStatus(sel, jobId) {
       const body = new URLSearchParams({ job_id: jobId, status: sel.value });
       const r = await fetch('/status', { method:'POST', body });
+      if (r.ok && sel.value === 'test') { location.reload(); return; }
       sel.style.outline = r.ok ? '2px solid #35c46a' : '2px solid #e5534b';
       setTimeout(() => sel.style.outline = 'none', 700);
+    }
+    async function setTestDue(inp, jobId) {
+      const body = new URLSearchParams({ job_id: jobId, due_at: inp.value });
+      const r = await fetch('/test-due', { method:'POST', body });
+      if (r.ok) { location.reload(); return; }
+      inp.style.outline = '2px solid #e5534b';
+      setTimeout(() => inp.style.outline = 'none', 700);
     }
     async function runAction(btn, url, ok) {
       btn.textContent = '…'; btn.disabled = true;

@@ -18,10 +18,10 @@ RULE_DIFFERENT_MAX_OVERLAP = 0.5    # found only through loose text overlap, and
 RULE_DIFFERENT_MAX_TITLE_RATIO = 0.8  # ... with titles this unlike: different roles
 
 # A job in one of these statuses has been acted on; it is never hidden as a duplicate.
-ENGAGED = ("applied", "responded", "interview", "offer", "rejected")
-_PROGRESS = {"offer": 5, "interview": 4, "responded": 3, "applied": 2, "rejected": 1,
+ENGAGED = ("applied", "responded", "test", "interview", "offer", "rejected")
+_PROGRESS = {"offer": 6, "interview": 5, "test": 4, "responded": 3, "applied": 2, "rejected": 1,
              "cv_ready": 0.5, "shortlisted": 0.4}
-_GEO_RANK = {"idf": 5, "major_city": 4, "france": 3, "remote": 3, "europe_remote": 2, "unknown": 1}
+_GEO_RANK = {"idf": 5, "major_city": 4, "france": 3, "remote": 3, "europe_remote": 2, "eu_onsite": 2, "unknown": 1}
 
 
 def shingles(text: str | None) -> frozenset[str]:

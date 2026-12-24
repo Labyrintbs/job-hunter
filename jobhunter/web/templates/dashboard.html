@@ -1,34 +1,75 @@
 {% extends "base.html" %}
 {% block content %}
 {% set sort_qs = '&sort=' + sort if sort and sort != 'score' else '' %}
+{% set country_qs = '&country=' + country if country else '' %}
+{% set keep_qs = sort_qs + country_qs %}
+{% if upcoming_tests %}
+{% set urgent_test = upcoming_tests | selectattr('days_left', 'ne', none) | selectattr('days_left', 'le', 3) | list %}
+<div class="test-alert" style="margin:0 0 12px; padding:10px 14px; border-radius:8px; background:var(--panel); border:1px solid {{ 'var(--danger)' if urgent_test else 'var(--warn)' }};">
+  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px;">
+    <strong style="color:{{ 'var(--danger)' if urgent_test else 'var(--warn)' }}">📝 Pending online test{{ 's' if upcoming_tests|length != 1 else '' }} ({{ upcoming_tests|length }})</strong>
+    <a class="pill" href="/?status=test">view test queue</a>
+  </div>
+  {% for t in upcoming_tests %}
+  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:13px; margin-top:4px;">
+    <span class="muted">#{{ t["id"] }}</span>
+    <strong>{{ t["company"] }}</strong> — {% if t["url"] %}<a href="{{ t['url'] }}" target="_blank" rel="noopener">{{ t["title"] }}</a>{% else %}{{ t["title"] }}{% endif %}
+    {% if t["days_left"] is not none %}
+      {% if t["days_left"] < 0 %}
+        <span class="pill" style="font-size:11px; padding:1px 7px; border-color:var(--danger); color:var(--danger)">OVERDUE ({{ t["test_due_at"] }})</span>
+      {% elif t["days_left"] == 0 %}
+        <span class="pill" style="font-size:11px; padding:1px 7px; border-color:var(--danger); color:var(--danger)">DUE TODAY ({{ t["test_due_at"] }})</span>
+      {% elif t["days_left"] <= 3 %}
+        <span class="pill" style="font-size:11px; padding:1px 7px; border-color:var(--danger); color:var(--danger)">due in {{ t["days_left"] }}d ({{ t["test_due_at"] }})</span>
+      {% else %}
+        <span class="pill" style="font-size:11px; padding:1px 7px; border-color:var(--warn); color:var(--warn)">due in {{ t["days_left"] }}d ({{ t["test_due_at"] }})</span>
+      {% endif %}
+    {% else %}
+      <span class="pill" style="font-size:11px; padding:1px 7px">no deadline set</span>
+    {% endif %}
+    {% if t["notes"] %}<span class="muted" style="font-size:12px">· {{ t["notes"] }}</span>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
 <div class="filters">
   <span class="pill">{{ total }} tracked · {{ jobs|length }} shown</span>
   {% for s in statuses %}
-    <a class="pill" href="/?status={{ s }}{{ sort_qs }}">{{ s }} · {{ counts.get(s, 0) }}</a>
+    <a class="pill{% if active_status == s %} on{% endif %}" href="/?status={{ s }}{{ keep_qs }}">{{ s }} · {{ counts.get(s, 0) }}</a>
   {% endfor %}
-  {% if active_status %}<a class="pill" href="/{{ ('?' + sort_qs[1:]) if sort_qs else '' }}">✕ clear</a>{% endif %}
+  {% if active_status %}<a class="pill" href="/{{ ('?' + keep_qs[1:]) if keep_qs else '' }}">✕ clear</a>{% endif %}
   <span class="grow"></span>
   {% if filtered or dismissed or stale or interested or stuck or review %}
-    <a class="pill" href="/{{ ('?' + sort_qs[1:]) if sort_qs else '' }}" style="border-color:var(--accent)">← back to main list</a>
+    <a class="pill" href="/{{ ('?' + keep_qs[1:]) if keep_qs else '' }}" style="border-color:var(--accent)">← back to main list</a>
   {% else %}
-    <a class="pill" href="/?filtered=1{{ sort_qs }}" title="auto-hidden: senior / too many years / low score">🕳 filtered · {{ n_filtered }}</a>
-    <a class="pill" href="/?dismissed=1{{ sort_qs }}" title="jobs you explicitly rejected">👎 dismissed · {{ n_dismissed }}</a>
-    <a class="pill" href="/?interested=1{{ sort_qs }}" title="jobs you liked — track your applications here">👍 liked · {{ n_interested }}</a>
-    <a class="pill{% if direct %} on{% endif %}" href="/?direct=1{{ sort_qs }}" title="the company's own application page (not LinkedIn / job boards)">🏢 direct apply · {{ n_direct }}</a>
-    <a class="pill" href="/?stale=1{{ sort_qs }}" title="not seen in recent fetches — posting likely taken down"{% if n_stale %} style="border-color:var(--danger)"{% endif %}>⚠ stale · {{ n_stale }}</a>
-    <a class="pill" href="/?review=1{{ sort_qs }}" title="CVs with a note: failed, fell back, wrong language, summary fallback, sparse page..."{% if n_review %} style="border-color:var(--warn)"{% endif %}>⚠ CV review · {{ n_review }}</a>
-    <a class="pill" href="/?stuck=1{{ sort_qs }}" title="JD couldn't be auto-fetched after 3 tries — delisted, or a JS-rendered page; check manually"{% if n_stuck %} style="border-color:var(--danger)"{% endif %}>📄 no JD · {{ n_stuck }}</a>
+    <a class="pill" href="/?filtered=1{{ keep_qs }}" title="auto-hidden: senior / too many years / low score">🕳 filtered · {{ n_filtered }}</a>
+    <a class="pill" href="/?dismissed=1{{ keep_qs }}" title="jobs you explicitly rejected">👎 dismissed · {{ n_dismissed }}</a>
+    <a class="pill" href="/?interested=1{{ keep_qs }}" title="jobs you liked — track your applications here">👍 liked · {{ n_interested }}</a>
+    <a class="pill{% if direct %} on{% endif %}" href="/?direct=1{{ keep_qs }}" title="the company's own application page (not LinkedIn / job boards)">🏢 direct apply · {{ n_direct }}</a>
+    <a class="pill" href="/?stale=1{{ keep_qs }}" title="not seen in recent fetches — posting likely taken down"{% if n_stale %} style="border-color:var(--danger)"{% endif %}>⚠ stale · {{ n_stale }}</a>
+    <a class="pill" href="/?review=1{{ keep_qs }}" title="CVs with a note: failed, fell back, wrong language, summary fallback, sparse page..."{% if n_review %} style="border-color:var(--warn)"{% endif %}>⚠ CV review · {{ n_review }}</a>
+    <a class="pill" href="/?stuck=1{{ keep_qs }}" title="JD couldn't be auto-fetched after 3 tries — delisted, or a JS-rendered page; check manually"{% if n_stuck %} style="border-color:var(--danger)"{% endif %}>📄 no JD · {{ n_stuck }}</a>
   {% endif %}
   <span class="muted">sort</span>
   <a class="pill{% if not sort or sort == 'score' %} on{% endif %}"
-     href="/?{% if active_status %}status={{ active_status }}&{% endif %}{% if min_score %}min_score={{ min_score }}&{% endif %}{% if filtered %}filtered=1&{% endif %}{% if dismissed %}dismissed=1&{% endif %}{% if stale %}stale=1&{% endif %}{% if interested %}interested=1&{% endif %}{% if stuck %}stuck=1&{% endif %}sort=score">score</a>
+     href="/?{% if active_status %}status={{ active_status }}&{% endif %}{% if min_score %}min_score={{ min_score }}&{% endif %}{% if filtered %}filtered=1&{% endif %}{% if dismissed %}dismissed=1&{% endif %}{% if stale %}stale=1&{% endif %}{% if interested %}interested=1&{% endif %}{% if stuck %}stuck=1&{% endif %}{% if review %}review=1&{% endif %}{% if direct %}direct=1&{% endif %}{% if country %}country={{ country }}&{% endif %}sort=score">score</a>
   <a class="pill{% if sort == 'fetched_at' %} on{% endif %}"
-     href="/?{% if active_status %}status={{ active_status }}&{% endif %}{% if min_score %}min_score={{ min_score }}&{% endif %}{% if filtered %}filtered=1&{% endif %}{% if dismissed %}dismissed=1&{% endif %}{% if stale %}stale=1&{% endif %}{% if interested %}interested=1&{% endif %}{% if stuck %}stuck=1&{% endif %}sort=fetched_at">newest added</a>
+     href="/?{% if active_status %}status={{ active_status }}&{% endif %}{% if min_score %}min_score={{ min_score }}&{% endif %}{% if filtered %}filtered=1&{% endif %}{% if dismissed %}dismissed=1&{% endif %}{% if stale %}stale=1&{% endif %}{% if interested %}interested=1&{% endif %}{% if stuck %}stuck=1&{% endif %}{% if review %}review=1&{% endif %}{% if direct %}direct=1&{% endif %}{% if country %}country={{ country }}&{% endif %}sort=fetched_at">newest added</a>
+  {% if countries_order %}
+  <span class="muted">country</span>
+  <a class="pill{% if not country %} on{% endif %}"
+     href="/?{% if active_status %}status={{ active_status }}&{% endif %}{% if min_score %}min_score={{ min_score }}&{% endif %}{% if filtered %}filtered=1&{% endif %}{% if dismissed %}dismissed=1&{% endif %}{% if stale %}stale=1&{% endif %}{% if interested %}interested=1&{% endif %}{% if stuck %}stuck=1&{% endif %}{% if review %}review=1&{% endif %}{% if direct %}direct=1&{% endif %}{% if sort and sort != 'score' %}sort={{ sort }}&{% endif %}">all</a>
+  {% for c in countries_order %}
+  <a class="pill{% if country|lower == c|lower %} on{% endif %}"
+     href="/?{% if active_status %}status={{ active_status }}&{% endif %}{% if min_score %}min_score={{ min_score }}&{% endif %}{% if filtered %}filtered=1&{% endif %}{% if dismissed %}dismissed=1&{% endif %}{% if stale %}stale=1&{% endif %}{% if interested %}interested=1&{% endif %}{% if stuck %}stuck=1&{% endif %}{% if review %}review=1&{% endif %}{% if direct %}direct=1&{% endif %}{% if sort and sort != 'score' %}sort={{ sort }}&{% endif %}country={{ c }}">{{ c }} · {{ country_counts.get(c, 0) }}</a>
+  {% endfor %}
+  {% endif %}
   <form method="get" style="margin:0; display:flex; gap:8px; align-items:center;">
     <label class="muted">min score</label>
     <input type="number" name="min_score" value="{{ min_score }}" style="width:70px; background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:5px;">
     {% if active_status %}<input type="hidden" name="status" value="{{ active_status }}">{% endif %}
     {% if sort and sort != 'score' %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
+    {% if country %}<input type="hidden" name="country" value="{{ country }}">{% endif %}
     <button class="ghost" type="submit">apply</button>
   </form>
   <form method="get" style="margin:0; display:flex; gap:8px; align-items:center;">
@@ -60,6 +101,7 @@
         {% else %}<span class="muted">—</span>{% endif %}
       </td>
       <td>{% if j["url"] %}<a href="{{ j['url'] }}" target="_blank" rel="noopener">{{ j["title"] }}</a>{% else %}{{ j["title"] }}{% endif %}
+          {% if j["apply_url"] %}<a class="pill" style="font-size:10px; padding:1px 6px; border-color:var(--accent)" href="{{ j['apply_url'] }}" target="_blank" rel="noopener" title="direct application page">apply ↗</a>{% endif %}
           {% if j["description_full"] %}<span title="full description fetched">📄</span>{% endif %}
           {% if j["seniority"] == "senior" %}<span class="pill" style="font-size:10px; padding:1px 6px; border-color:var(--tag-red)">senior</span>{% elif j["seniority"] == "junior" %}<span class="pill" style="font-size:10px; padding:1px 6px; border-color:var(--tag-green)">junior</span>{% endif %}
           {% if j["min_years"] %}<span class="muted" style="font-size:11px">· {{ j["min_years"] }}+ yrs</span>{% endif %}
@@ -129,6 +171,11 @@
             <option value="{{ s }}" {% if s == j["status"] %}selected{% endif %}>{{ s }}</option>
           {% endfor %}
         </select>
+        {% if j["status"] == "test" %}
+        <div style="margin-top:4px">
+          <input type="date" value="{{ j['test_due_at'] or '' }}" onchange="setTestDue(this, {{ j['id'] }})" title="assessment deadline" style="font-size:11px; background:var(--panel); color:var(--fg); border:1px solid var(--warn); border-radius:4px; padding:2px 4px;">
+        </div>
+        {% endif %}
       </td>
       <td style="white-space:nowrap">
         {% if filtered %}

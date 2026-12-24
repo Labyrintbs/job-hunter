@@ -19,6 +19,7 @@ STATUSES = [
     "cv_ready",
     "applied",
     "responded",
+    "test",
     "interview",
     "offer",
     "rejected",
@@ -232,6 +233,176 @@ CREATE TABLE IF NOT EXISTS market_snapshots (
     UNIQUE(snapshot_date, scope, category)
 );
 
+-- Interview preparation: one project per company/job being prepared for, with its
+-- question datasets (French + English text per question) and your review comments.
+CREATE TABLE IF NOT EXISTS prep_projects (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    name       TEXT NOT NULL UNIQUE,
+    company    TEXT NOT NULL DEFAULT '',
+    job_id     INTEGER REFERENCES jobs(id) ON DELETE SET NULL,
+    stage      TEXT NOT NULL DEFAULT 'form_sent',   -- form_sent|quiz|video|onsite|offer|closed
+    notes      TEXT NOT NULL DEFAULT '',
+    created_at TEXT DEFAULT (datetime('now')),
+    updated_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS prep_datasets (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id  INTEGER REFERENCES prep_projects(id) ON DELETE SET NULL,  -- NULL = shared
+    name        TEXT NOT NULL UNIQUE,
+    title       TEXT NOT NULL DEFAULT '',
+    description TEXT NOT NULL DEFAULT '',
+    created_at  TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS prep_questions (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    dataset_id      INTEGER NOT NULL REFERENCES prep_datasets(id) ON DELETE CASCADE,
+    key             TEXT NOT NULL,                 -- stable id inside the dataset file
+    topic           TEXT NOT NULL DEFAULT '',
+    kind            TEXT NOT NULL,                 -- mcq | short | code
+    code_spec       TEXT NOT NULL DEFAULT '',      -- JSON for kind=code: language, setup/tests, solution
+    difficulty      INTEGER NOT NULL DEFAULT 2,    -- 1 easy .. 3 hard
+    prompt_fr       TEXT NOT NULL,
+    prompt_en       TEXT NOT NULL,
+    choices         TEXT NOT NULL DEFAULT '[]',    -- JSON [{"fr":..,"en":..}] (mcq)
+    answers         TEXT NOT NULL DEFAULT '[]',    -- JSON list of correct choice indexes (mcq); [] = none is correct
+    model_answer_fr TEXT NOT NULL DEFAULT '',      -- reference answer (short)
+    model_answer_en TEXT NOT NULL DEFAULT '',
+    explain_fr      TEXT NOT NULL DEFAULT '',
+    explain_en      TEXT NOT NULL DEFAULT '',
+    origin          TEXT NOT NULL DEFAULT 'generated',
+    source_url      TEXT NOT NULL DEFAULT '',      -- where the topic came from, if anywhere
+    review_status   TEXT NOT NULL DEFAULT 'unreviewed',
+    content_hash    TEXT NOT NULL DEFAULT '',
+    created_at      TEXT DEFAULT (datetime('now')),
+    updated_at      TEXT DEFAULT (datetime('now')),
+    UNIQUE(dataset_id, key)
+);
+
+CREATE TABLE IF NOT EXISTS prep_question_notes (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    question_id INTEGER NOT NULL REFERENCES prep_questions(id) ON DELETE CASCADE,
+    status      TEXT NOT NULL DEFAULT '',          -- review status set together with the note
+    note        TEXT NOT NULL DEFAULT '',
+    created_at  TEXT DEFAULT (datetime('now'))
+);
+
+-- What you decided to keep after checking a question with Claude. Loaded from the
+-- files in prep/notes/ (the files are the source, these rows are for the pages).
+CREATE TABLE IF NOT EXISTS prep_study_notes (
+    question_id INTEGER PRIMARY KEY REFERENCES prep_questions(id) ON DELETE CASCADE,
+    explanation TEXT NOT NULL DEFAULT '',
+    takeaways   TEXT NOT NULL DEFAULT '',
+    qa          TEXT NOT NULL DEFAULT '',
+    updated_at  TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS prep_terms (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    question_id INTEGER NOT NULL REFERENCES prep_questions(id) ON DELETE CASCADE,
+    fr          TEXT NOT NULL,
+    en          TEXT NOT NULL,
+    definition  TEXT NOT NULL DEFAULT '',
+    UNIQUE(question_id, fr, en)
+);
+
+CREATE TABLE IF NOT EXISTS prep_french_notes (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    question_id INTEGER REFERENCES prep_questions(id) ON DELETE SET NULL,
+    wrong       TEXT NOT NULL,
+    right       TEXT NOT NULL,
+    UNIQUE(question_id, wrong, right)
+);
+
+-- A practice session walks through a queue of questions; each answer is one attempt.
+CREATE TABLE IF NOT EXISTS prep_sessions (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    dataset_id  INTEGER NOT NULL REFERENCES prep_datasets(id) ON DELETE CASCADE,
+    mode        TEXT NOT NULL,                     -- exam (no correction shown) | new | revise
+    topic       TEXT NOT NULL DEFAULT '',          -- '' = every topic
+    lang        TEXT NOT NULL DEFAULT 'fr',
+    queue       TEXT NOT NULL DEFAULT '[]',        -- JSON list of question ids, in order
+    started_at  TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS prep_attempts (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id  INTEGER NOT NULL REFERENCES prep_sessions(id) ON DELETE CASCADE,
+    question_id INTEGER NOT NULL REFERENCES prep_questions(id) ON DELETE CASCADE,
+    lang_shown  TEXT NOT NULL DEFAULT 'fr',
+    given       TEXT NOT NULL DEFAULT '[]',        -- JSON: chosen indexes (mcq)
+    none_chosen INTEGER NOT NULL DEFAULT 0,        -- 1 = "none of these is correct" was ticked
+    answer_text TEXT NOT NULL DEFAULT '',          -- short questions
+    grade       TEXT NOT NULL DEFAULT '',          -- short: right | partial | wrong (self-graded)
+    correct     INTEGER,                           -- 1 right, 0 not; NULL until a short answer is graded
+    confidence  TEXT NOT NULL DEFAULT '',          -- sure | unsure | guess
+    seconds     REAL NOT NULL DEFAULT 0,
+    comment     TEXT NOT NULL DEFAULT '',          -- what you wrote while answering (doubts, unknown terms)
+    output      TEXT NOT NULL DEFAULT '',          -- code answers: the grader's message
+    seen_before INTEGER NOT NULL DEFAULT 0,        -- the answer had already been seen (review or earlier attempt)
+    answered_at TEXT DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_prep_attempts_question ON prep_attempts(question_id);
+
+CREATE TABLE IF NOT EXISTS target_startups (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    canonical_name TEXT NOT NULL UNIQUE,
+    website TEXT DEFAULT '',
+    domain TEXT DEFAULT '',
+    country TEXT DEFAULT 'Other',
+    city TEXT DEFAULT '',
+    funding_stage TEXT DEFAULT '',
+    funding_amount TEXT DEFAULT '',
+    funded_at TEXT DEFAULT '',
+    source TEXT NOT NULL,
+    source_url TEXT DEFAULT '',
+    summary TEXT DEFAULT '',
+    careers_url TEXT DEFAULT '',
+    detected_ats TEXT DEFAULT '',
+    contact_email TEXT DEFAULT '',
+    site_text TEXT DEFAULT '',
+    enriched INTEGER DEFAULT 0,
+    in_ats INTEGER DEFAULT 0,
+    jobs_count INTEGER DEFAULT 0,
+    rule_score INTEGER DEFAULT 0,
+    rule_reasons TEXT DEFAULT '',
+    filtered INTEGER DEFAULT 0,
+    filter_reason TEXT DEFAULT '',
+    llm_score INTEGER,
+    llm_verdict TEXT DEFAULT '',
+    score_tech INTEGER,
+    score_hiring INTEGER,
+    score_visa_lang INTEGER,
+    score_competition INTEGER,
+    llm_reasons TEXT DEFAULT '',
+    outreach_status TEXT DEFAULT 'new',
+    outreach_path TEXT DEFAULT '',
+    cv_pdf_path TEXT DEFAULT '',
+    notes TEXT DEFAULT '',
+    discovered_at TEXT DEFAULT (datetime('now')),
+    updated_at TEXT DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_target_startups_domain ON target_startups(domain);
+CREATE INDEX IF NOT EXISTS idx_target_startups_status ON target_startups(outreach_status, filtered);
+
+CREATE TABLE IF NOT EXISTS startup_seen_articles (
+    url TEXT PRIMARY KEY,
+    source TEXT DEFAULT '',
+    seen_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS mcp_calls (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT DEFAULT (datetime('now')),
+    tool TEXT NOT NULL,
+    ok INTEGER DEFAULT 1,
+    duration_ms INTEGER DEFAULT 0,
+    error TEXT DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_mcp_calls_at ON mcp_calls(at);
+
 -- Grafana/Metabase read these directly. Views are recreated each init to stay current.
 DROP VIEW IF EXISTS v_new_jobs_by_day;
 CREATE VIEW v_new_jobs_by_day AS
@@ -315,9 +486,11 @@ MIGRATIONS = {
         "last_seen": "TEXT DEFAULT ''",
         "role_category": "TEXT DEFAULT ''",
         "enrich_attempts": "INTEGER DEFAULT 0",
+        "apply_url": "TEXT DEFAULT ''",
     },
     "applications": {
         "cover_letter_path": "TEXT DEFAULT ''",
+        "test_due_at": "TEXT DEFAULT ''",
     },
     "cv_artifacts": {
         "origin": "TEXT DEFAULT 'ai'",
@@ -333,6 +506,17 @@ MIGRATIONS = {
         "cursor": "TEXT DEFAULT ''",
         "done": "INTEGER DEFAULT 0",
     },
+    "prep_questions": {
+        "answers": "TEXT NOT NULL DEFAULT '[]'",
+        "code_spec": "TEXT NOT NULL DEFAULT ''",
+    },
+    "prep_sessions": {
+        "topic": "TEXT NOT NULL DEFAULT ''",
+    },
+    "prep_attempts": {
+        "comment": "TEXT NOT NULL DEFAULT ''",
+        "output": "TEXT NOT NULL DEFAULT ''",
+    },
     "llm_quota_snapshots": {
         "provider": "TEXT NOT NULL DEFAULT 'claude'",
     },
@@ -345,6 +529,10 @@ def _migrate(conn: sqlite3.Connection) -> None:
         for name, decl in cols.items():
             if name not in existing:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {decl}")
+    # Databases created before multi-answer questions have a single "answer" column.
+    if "answer" in {r["name"] for r in conn.execute("PRAGMA table_info(prep_questions)")}:
+        conn.execute("UPDATE prep_questions SET answers = '[' || answer || ']' "
+                     "WHERE answer IS NOT NULL AND answers = '[]'")
 
 
 def _backfill_geo_tier(conn: sqlite3.Connection) -> None:
@@ -826,7 +1014,7 @@ def list_jobs(conn: sqlite3.Connection, status: str | None = None, min_score: in
     interested=None, exclude_statuses=() alongside it.
     Adds computed `is_stale` / `days_since_seen` (relative to the latest fetch run)."""
     sql = """
-        SELECT j.*, a.status, a.notes, a.submitted_url, a.cover_letter_path, a.updated_at,
+        SELECT j.*, a.status, a.notes, a.submitted_url, a.cover_letter_path, a.test_due_at, a.updated_at,
                (SELECT pdf_path FROM cv_artifacts c WHERE c.job_id = j.id AND c.pdf_path != ''
                 ORDER BY c.generated_at DESC, c.id DESC LIMIT 1) AS cv_pdf,
                (SELECT origin FROM cv_artifacts c WHERE c.job_id = j.id AND c.pdf_path != ''
@@ -1069,7 +1257,7 @@ def labeled_jobs(conn: sqlite3.Connection, label: str) -> list[sqlite3.Row]:
 
 
 # Statuses that count as "you engaged with this job" for lazy enrichment.
-_ENGAGED_STATUSES = ("shortlisted", "cv_ready", "applied", "responded", "interview", "offer")
+_ENGAGED_STATUSES = ("shortlisted", "cv_ready", "applied", "responded", "test", "interview", "offer")
 
 
 def set_description(conn: sqlite3.Connection, job_id: int, text: str) -> None:
@@ -1101,7 +1289,7 @@ def jobs_needing_enrichment(conn: sqlite3.Connection, limit: int = 20) -> list[s
 
 def get_job(conn: sqlite3.Connection, job_id: int) -> sqlite3.Row | None:
     return conn.execute(
-        """SELECT j.*, a.status, a.notes, a.submitted_url
+        """SELECT j.*, a.status, a.notes, a.submitted_url, a.test_due_at
            FROM jobs j JOIN applications a ON a.job_id = j.id WHERE j.id = ?""",
         (job_id,),
     ).fetchone()
@@ -1116,6 +1304,33 @@ def update_status(conn: sqlite3.Connection, job_id: int, status: str) -> None:
         (status, job_id),
     )
     _log_event(conn, job_id, "status", old["status"] if old else "", status)
+
+
+def set_test_due(conn: sqlite3.Connection, job_id: int, due_at: str) -> None:
+    """Set or clear the assessment deadline (YYYY-MM-DD) for a job."""
+    conn.execute(
+        "UPDATE applications SET test_due_at = ?, updated_at = datetime('now') WHERE job_id = ?",
+        ((due_at or "").strip(), job_id),
+    )
+
+
+def set_apply_url(conn: sqlite3.Connection, job_id: int, apply_url: str) -> None:
+    conn.execute("UPDATE jobs SET apply_url = ? WHERE id = ?", ((apply_url or "").strip(), job_id))
+
+
+def upcoming_tests(conn: sqlite3.Connection) -> list[dict]:
+    """All jobs currently in 'test' status, ordered by soonest deadline first."""
+    rows = conn.execute(
+        """SELECT j.id, j.company, j.title, j.url, a.notes,
+                  COALESCE(a.test_due_at, '') AS test_due_at,
+                  CASE WHEN COALESCE(a.test_due_at, '') <> ''
+                       THEN CAST(julianday(a.test_due_at) - julianday(date('now')) AS INTEGER)
+                       ELSE NULL END AS days_left
+           FROM jobs j JOIN applications a ON a.job_id = j.id
+           WHERE a.status = 'test'
+           ORDER BY (COALESCE(a.test_due_at, '') = '') ASC, a.test_due_at ASC, j.id DESC"""
+    ).fetchall()
+    return [dict(r) for r in rows]
 
 
 def mark_cv_ready(conn: sqlite3.Connection, job_id: int) -> None:
@@ -1559,3 +1774,195 @@ def record_duplicate_check(conn: sqlite3.Connection, job_id_a: int, job_id_b: in
              reason = excluded.reason, checked_at = excluded.checked_at""",
         (a, b, verdict, confidence, reason),
     )
+
+
+STARTUP_STATUSES = ("new", "researching", "drafted", "sent", "replied", "skip")
+
+
+def canonical_company_name(name: str, aliases: dict[str, str] | None = None) -> str:
+    """Normalized company key honoring search.yaml's company_aliases."""
+    norm = _normalize(name)
+    if not norm:
+        return ""
+    if aliases is None:
+        aliases = _company_aliases()
+    if norm in aliases:
+        return _normalize(aliases[norm])
+    return norm
+
+
+def startup_overlap(conn: sqlite3.Connection, name: str,
+                    ats_canonical_names: set[str] | None = None) -> tuple[bool, int]:
+    """Check whether a startup already overlaps with config/companies.yaml (ATS)
+    or existing rows in `jobs`. Returns (in_ats, jobs_count)."""
+    aliases = _company_aliases()
+    canon = canonical_company_name(name, aliases)
+    if not canon:
+        return False, 0
+    if ats_canonical_names is None:
+        from .config import load_companies
+        ats_canonical_names = {canonical_company_name(c.get("name", ""), aliases) for c in load_companies()}
+    in_ats = canon in ats_canonical_names
+    rows = conn.execute("SELECT DISTINCT company FROM jobs WHERE company != ''").fetchall()
+    jobs_count = 0
+    matching_raw = [r["company"] for r in rows if canonical_company_name(r["company"], aliases) == canon]
+    if matching_raw:
+        marks = ",".join("?" for _ in matching_raw)
+        jobs_count = conn.execute(
+            f"SELECT COUNT(*) FROM jobs WHERE company IN ({marks})", matching_raw
+        ).fetchone()[0]
+    return in_ats, jobs_count
+
+
+def seen_startup_articles(conn: sqlite3.Connection) -> set[str]:
+    return {r["url"] for r in conn.execute("SELECT url FROM startup_seen_articles").fetchall()}
+
+
+def mark_startup_articles_seen(conn: sqlite3.Connection, urls: list[str], source: str = "") -> None:
+    if not urls:
+        return
+    conn.executemany(
+        "INSERT OR IGNORE INTO startup_seen_articles (url, source) VALUES (?, ?)",
+        [(u, source) for u in urls if u],
+    )
+
+
+def upsert_startup(conn: sqlite3.Connection, data: dict) -> tuple[int, bool]:
+    """Insert or update a startup lead, deduplicating by canonical_name or domain.
+    Returns (startup_id, is_new)."""
+    name = (data.get("name") or "").strip()
+    canon = canonical_company_name(name)
+    if not canon:
+        raise ValueError("startup name is required")
+    domain = (data.get("domain") or "").strip().lower()
+
+    existing = conn.execute(
+        "SELECT id FROM target_startups WHERE canonical_name = ?", (canon,)
+    ).fetchone()
+    if not existing and domain:
+        existing = conn.execute(
+            "SELECT id FROM target_startups WHERE domain = ? AND domain != ''", (domain,)
+        ).fetchone()
+
+    if existing:
+        sid = existing["id"]
+        # Fill in previously-missing metadata without clobbering enriched/user fields.
+        conn.execute(
+            """UPDATE target_startups SET
+                 website = CASE WHEN website = '' THEN ? ELSE website END,
+                 domain = CASE WHEN domain = '' THEN ? ELSE domain END,
+                 country = CASE WHEN country IN ('', 'Other') THEN ? ELSE country END,
+                 city = CASE WHEN city = '' THEN ? ELSE city END,
+                 funding_stage = CASE WHEN funding_stage = '' THEN ? ELSE funding_stage END,
+                 funding_amount = CASE WHEN funding_amount = '' THEN ? ELSE funding_amount END,
+                 funded_at = CASE WHEN funded_at = '' THEN ? ELSE funded_at END,
+                 summary = CASE WHEN summary = '' THEN ? ELSE summary END,
+                 in_ats = ?, jobs_count = ?, updated_at = datetime('now')
+               WHERE id = ?""",
+            (
+                data.get("website", ""), domain, data.get("country", "Other"),
+                data.get("city", ""), data.get("funding_stage", ""),
+                data.get("funding_amount", ""), data.get("funded_at", ""),
+                data.get("summary", ""), int(bool(data.get("in_ats"))),
+                int(data.get("jobs_count", 0)), sid,
+            ),
+        )
+        return sid, False
+
+    cur = conn.execute(
+        """INSERT INTO target_startups (
+             name, canonical_name, website, domain, country, city,
+             funding_stage, funding_amount, funded_at, source, source_url, summary,
+             in_ats, jobs_count, rule_score, rule_reasons, filtered, filter_reason
+           ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (
+            name, canon, data.get("website", ""), domain,
+            data.get("country", "Other"), data.get("city", ""),
+            data.get("funding_stage", ""), data.get("funding_amount", ""),
+            data.get("funded_at", ""), data.get("source", "manual"),
+            data.get("source_url", ""), data.get("summary", ""),
+            int(bool(data.get("in_ats"))), int(data.get("jobs_count", 0)),
+            int(data.get("rule_score", 0)), data.get("rule_reasons", ""),
+            int(bool(data.get("filtered"))), data.get("filter_reason", ""),
+        ),
+    )
+    return cur.lastrowid, True
+
+
+def get_startup(conn: sqlite3.Connection, startup_id: int) -> sqlite3.Row | None:
+    return conn.execute("SELECT * FROM target_startups WHERE id = ?", (startup_id,)).fetchone()
+
+
+def list_startups(conn: sqlite3.Connection, country: str = "", status: str = "",
+                  filtered: int | None = 0, limit: int = 200) -> list[sqlite3.Row]:
+    sql = "SELECT * FROM target_startups WHERE 1=1"
+    params: list = []
+    if filtered is not None:
+        sql += " AND COALESCE(filtered, 0) = ?"
+        params.append(filtered)
+    if country:
+        sql += " AND LOWER(country) = LOWER(?)"
+        params.append(country)
+    if status:
+        sql += " AND outreach_status = ?"
+        params.append(status)
+    sql += " ORDER BY COALESCE(llm_score, rule_score) DESC, discovered_at DESC LIMIT ?"
+    params.append(limit)
+    return conn.execute(sql, params).fetchall()
+
+
+def update_startup_enrichment(conn: sqlite3.Connection, startup_id: int, *,
+                              website: str = "", domain: str = "", careers_url: str = "",
+                              detected_ats: str = "", contact_email: str = "",
+                              site_text: str = "") -> None:
+    conn.execute(
+        """UPDATE target_startups SET
+             website = CASE WHEN ? != '' THEN ? ELSE website END,
+             domain = CASE WHEN ? != '' THEN ? ELSE domain END,
+             careers_url = ?, detected_ats = ?, contact_email = ?, site_text = ?,
+             enriched = 1, updated_at = datetime('now')
+           WHERE id = ?""",
+        (website, website, domain, domain, careers_url, detected_ats, contact_email,
+         site_text[:12000], startup_id),
+    )
+
+
+def update_startup_judge(conn: sqlite3.Connection, startup_id: int, *,
+                         llm_score: int, llm_verdict: str,
+                         score_tech: int, score_hiring: int,
+                         score_visa_lang: int, score_competition: int,
+                         llm_reasons: str) -> None:
+    conn.execute(
+        """UPDATE target_startups SET
+             llm_score = ?, llm_verdict = ?,
+             score_tech = ?, score_hiring = ?, score_visa_lang = ?, score_competition = ?,
+             llm_reasons = ?, updated_at = datetime('now')
+           WHERE id = ?""",
+        (llm_score, llm_verdict, score_tech, score_hiring, score_visa_lang,
+         score_competition, llm_reasons, startup_id),
+    )
+
+
+def update_startup_status(conn: sqlite3.Connection, startup_id: int, status: str) -> None:
+    if status not in STARTUP_STATUSES:
+        raise ValueError(f"unknown startup status: {status}")
+    conn.execute(
+        "UPDATE target_startups SET outreach_status = ?, updated_at = datetime('now') WHERE id = ?",
+        (status, startup_id),
+    )
+
+
+def record_mcp_call(conn: sqlite3.Connection, tool: str, ok: bool,
+                    duration_ms: int = 0, error: str = "") -> None:
+    conn.execute(
+        "INSERT INTO mcp_calls (tool, ok, duration_ms, error) VALUES (?, ?, ?, ?)",
+        (tool, int(bool(ok)), int(duration_ms), (error or "")[:500]),
+    )
+
+
+def recent_mcp_calls(conn: sqlite3.Connection, limit: int = 20) -> list[dict]:
+    rows = conn.execute(
+        "SELECT id, at, tool, ok, duration_ms, error FROM mcp_calls ORDER BY id DESC LIMIT ?",
+        (limit,),
+    ).fetchall()
+    return [dict(r) for r in rows]

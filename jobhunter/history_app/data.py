@@ -9,7 +9,7 @@ import pandas as pd
 
 from jobhunter import db
 
-FUNNEL_STAGES = ("new", "shortlisted", "cv_ready", "applied", "interview", "offer")
+FUNNEL_STAGES = ("new", "shortlisted", "cv_ready", "applied", "test", "interview", "offer")
 
 
 def load_funnel(conn: sqlite3.Connection) -> pd.DataFrame:

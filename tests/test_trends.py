@@ -20,7 +20,8 @@ def test_geo_tier_classification(config):
     assert g("Télétravail, France") == "remote"   # remote wins over generic 'france'
     assert g("Madrid, Madrid, Spain - Remote") == "europe_remote"
     assert g("Remote - Germany") == "europe_remote"
-    assert g("Berlin, Germany") == "outside"   # no remote signal -> real relocation, unwanted
+    assert g("Berlin, Germany") == "eu_onsite"   # BE/NL/DE/LU/IE on-site relocation target
+    assert g("Madrid, Spain") == "outside"
     assert g("London, UK") == "outside"
     assert g("") == "unknown"
 
