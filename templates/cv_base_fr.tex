@@ -149,7 +149,7 @@
 \section{FORMATION}
   \resumeSubHeadingListStart
     \resumeSubheading
-    {Master Informatique, parcours DIGIT, spécialité Image}{09/2024 -- 09/2026}
+    {Master Informatique, parcours DIGIT}{09/2024 -- 09/2026}
     {Sorbonne Université}{Paris, France}
     \resumeItemListStart
      \resumeItem{\textit{Enseignements principaux} : Traitement d'images, Algorithmes d'informatique graphique 3D, Science des données, Architecture des ordinateurs, Imagerie biologique et médicale, Reconnaissance des formes pour l'analyse et l'interprétation des images, Techniques avancées de vision par ordinateur}
@@ -216,15 +216,15 @@
     \resumeItemListEnd
 
     \resumeProjectHeadingFourItemResearch
-    {\textbf{Job Hunter : recherche d'emploi et adaptation de CV automatisées par LLM}}{08/2026 -- 09/2026}
+    {\textbf{Job Hunter : recherche d'emploi et adaptation de CV par LLM}}{08/2026 -- 09/2026}
     {Projet personnel}{Paris, France}
 
-    \projectdesc{Système qui collecte des offres d'emploi en France et dans l'UE, évalue leur adéquation avec un profil candidat grâce à un LLM et adapte le CV à chaque offre.}
+    \projectdesc{Système complet qui collecte des offres européennes, évalue l'adéquation au profil par LLM, adapte les CV en LaTeX et expose ses outils via MCP.}
     \resumeItemListStart
-      \resumeItem{Mise en place de la collecte d'offres auprès de 17 sources (environ 120 pages carrières d'entreprises sur des plateformes de recrutement ATS, jobboards, LinkedIn, API France Travail), soit plus de 3\,000 offres. Une source en échec n'interrompt pas les autres, et la déduplication inter-sources combine comparaison exacte et vérification par LLM.}
-      \resumeItem{Développement d'un score par règles, bilingue (FR/EN), qui pondère le type de poste, la localisation et la séniorité pour écarter les offres inadaptées avant l'évaluation par le LLM-as-a-judge.}
-      \resumeItem{Ajout d'un LLM-as-a-judge qui note chaque offre (fiche de poste complète) par rapport au profil du candidat. Sa décision masque les offres peu pertinentes et déclenche l'adaptation automatique du CV pour les autres : le LLM se limite à sélectionner parmi les expériences et les bullet points existants du CV, et ne peut donc rien inventer. À ce jour, plus de 1\,000 offres évaluées et 200 CV adaptés.}
-      \resumeItem{Automatisation du pipeline par des tâches planifiées (collecte quotidienne, traitement horaire des offres en attente, rattrapage hebdomadaire) et un watchdog qui relance les exécutions manquées. Un tableau de bord FastAPI et un tableau d'historique Streamlit, sur SQLite, permettent de suivre chaque candidature et de mesurer la conversion à chaque étape de la recherche.}
+      \resumeItem{Mise en place d'une collecte isolée par source sur 140+ portails ATS et jobboards (14\,000+ offres), avec déduplication à 3 niveaux (identifiant, URL, titre/entreprise normalisés et contrôle LLM) et pré-filtrage par règles bilingues avant tout appel LLM.}
+      \resumeItem{Conception d'un LLM-as-a-judge (4\,000+ offres évaluées) qui déclenche l'adaptation automatique de CV (750+ CV), en limitant le modèle à sélectionner uniquement du contenu vérifié du CV sans rien inventer, avec compilation LaTeX en PDF et contrôle de mise en page.}
+      \resumeItem{Développement d'un serveur MCP local (outils typés, ressources et prompts) pour que des assistants IA configurent un profil et le pipeline, avec gestion structurée des erreurs et sauvegardes.}
+      \resumeItem{Automatisation de la collecte et de l'évaluation LLM sur des cadences séparées afin que les quotas ne bloquent jamais la collecte, avec un watchdog des exécutions manquées, un tableau de bord FastAPI avec base SQLite et une vue analytique Streamlit.}
     \resumeItemListEnd
 
     \resumeProjectHeadingFourItemResearch
@@ -280,10 +280,10 @@
  \begin{itemize}[leftmargin=0.2in, label={}]
     \small{\item{
     \textbf{Langages et outils :} Python, C/C++ ; PyTorch, scikit-learn, NumPy, pandas ; FastAPI, PostgreSQL, SQLite, Pydantic, API REST, pytest ; Linux, Git, Docker, CI/CD, monitoring\\
-    \textbf{IA générative et évaluation :} prompt engineering, RAG (embeddings, pgvector, recherche hybride, reranking, citations, guardrails anti-hallucination), LlamaIndex, pipelines agentiques LangGraph, fine-tuning LoRA SFT et GRPO avec custom reward design, vLLM ; évaluation LLM-as-a-judge et évaluation de RAG (Recall@k, nDCG, faithfulness), optimisation coût/latence\\
+    \textbf{IA générative et évaluation :} prompt engineering, RAG (embeddings, pgvector, recherche hybride, reranking, citations, guardrails anti-hallucination), LlamaIndex, pipelines agentiques LangGraph, MCP, fine-tuning LoRA SFT et GRPO avec custom reward design, vLLM ; évaluation LLM-as-a-judge et évaluation de RAG (Recall@k, nDCG, faithfulness), optimisation coût/latence\\
     \textbf{Deep Learning :} CNN, Transformers, apprentissage auto-supervisé et transfer learning, distributed training (DDP)\\
     \textbf{Vision par ordinateur et imagerie médicale :} traitement d'images, segmentation, recalage de nuages de points 2D/3D, classification, segmentation CT/CTA, workflows d'annotation clinique, gestion du déséquilibre des classes, filtrage, FFT, OpenCV, Open3D\\
-    \textbf{Langues :} mandarin (langue maternelle), anglais (courant), français (niveau professionnel)
+    \textbf{Langues :} mandarin (langue maternelle), anglais (courant, C1), français (niveau professionnel, B2)
     }}
  \end{itemize}
 

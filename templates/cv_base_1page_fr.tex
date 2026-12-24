@@ -150,12 +150,8 @@
 \section{FORMATION}
   \resumeSubHeadingListStart
     \resumeSubheading
-    {Master Informatique, parcours DIGIT, spécialité Image}{09/2024 -- 09/2026}
-    {Sorbonne Université}{Paris, France}
-    \resumeItemListStart
-     \resumeItem{\textit{Enseignements principaux} : Traitement d'images, Algorithmes d'informatique graphique 3D, Science des données, Architecture des ordinateurs, Imagerie biologique et médicale, Reconnaissance des formes pour l'analyse et l'interprétation des images, Techniques avancées de vision par ordinateur}
-     \resumeItem{Diplômé avec mention Très Bien (16,3/20 de moyenne générale).}
-    \resumeItemListEnd
+    {Master Informatique, parcours DIGIT}{09/2024 -- 09/2026}
+    {Sorbonne Université, mention Très Bien (16,3/20)}{Paris, France}
 
     \resumeSubheading
       {Diplôme d'Ingénieur en Électronique et Informatique}{09/2017 -- 06/2024}
@@ -182,7 +178,7 @@
       {DeepWise}{03/2023 -- 09/2023}
       {Stagiaire en algorithmes d'IA (imagerie médicale)}{Pékin, Chine}
       \resumeItemListStart
-        \resumeItem{Amélioration du modèle de segmentation de la table d'examen et des objets externes grâce à de nouveaux scans CTA de l'aorte annotés (Dice 0,88/0,72). Après diagnostic d'une baisse de performance out-of-distribution, entraînement d'un nouveau modèle sur des scans CTA de la tête supplémentaires, utilisé pour pré-annoter 1\,000+ CT sans injection (moins de 5\,\% de corrections manuelles), puis réentraînement d'un modèle unifié CTA et CT (Dice 0,93/0,76) généralisant à des régions du corps jamais vues. Ajout d'un post-traitement supprimant les petites composantes connexes.}
+        \resumeItem{Amélioration de la segmentation CT (table d'examen et objets externes) avec de nouveaux scans CTA aorte (Dice 0,88/0,72), puis diagnostic hors distribution et entraînement CTA tête pour pré-annoter 1\,000+ CT sans injection (moins de 5\,\% de corrections). Réentraînement unifié corps entier CTA/CT (Dice 0,93/0,76) avec post-traitement.}
       \resumeItemListEnd
 
     \resumeSubheading
@@ -208,10 +204,10 @@
     \resumeItemListEnd
 
     \resumeProjectHeadingFourItemResearch
-    {\textbf{Job Hunter : recherche d'emploi et adaptation de CV automatisées par LLM}}{08/2026 -- 09/2026}
+    {\textbf{Job Hunter : recherche d'emploi et adaptation de CV par LLM}}{08/2026 -- 09/2026}
     {Projet personnel}{Paris, France}
     \resumeItemListStart
-      \resumeItem{Mise en place de la collecte de plus de 3\,000 offres auprès de 17 sources, avec déduplication inter-sources (comparaison exacte et vérification par LLM) et pré-filtrage par un score à base de règles. Ajout d'un LLM-as-a-judge qui note chaque offre par rapport au profil du candidat et déclenche l'adaptation automatique du CV, le LLM se limitant à sélectionner le contenu existant du CV, sans rien inventer. Automatisation par des tâches planifiées et un watchdog des exécutions manquées, avec un tableau de bord FastAPI sur SQLite.}
+      \resumeItem{Pipeline indexant 14\,000+ offres sur 140+ ATS/jobboards avec déduplication à 3 niveaux et pré-filtrage par règles. Un LLM-as-a-judge (4\,000+ évaluées) déclenche l'adaptation de CV LaTeX (750+ CV) limitée au contenu vérifié. Ajout d'un serveur MCP pour la configuration IA, suivi dans un tableau de bord FastAPI avec base SQLite.}
     \resumeItemListEnd
 
     \resumeProjectHeadingFourItemResearch
@@ -254,10 +250,10 @@
  \begin{itemize}[leftmargin=0in, label={}]
     \small{\item{
     \textbf{Langages et outils :} Python, C/C++ ; PyTorch, scikit-learn, NumPy, pandas ; FastAPI, PostgreSQL, SQLite, API REST, pytest ; Linux, Git, Docker, CI/CD, monitoring\\
-    \textbf{IA générative et évaluation :} prompt engineering, RAG (embeddings, pgvector, recherche hybride, reranking, citations, guardrails), LlamaIndex, pipelines agentiques LangGraph, fine-tuning de LLM (LoRA, SFT, GRPO), vLLM ; évaluation LLM-as-a-judge et évaluation de RAG (Recall@k, nDCG)\\
+    \textbf{IA générative et évaluation :} prompt engineering, RAG (embeddings, pgvector, recherche hybride, reranking, citations, guardrails), LlamaIndex, pipelines agentiques LangGraph, MCP, fine-tuning de LLM (LoRA, SFT, GRPO), vLLM ; évaluation LLM-as-a-judge et évaluation de RAG (Recall@k, nDCG)\\
     \textbf{Deep Learning :} CNN, Transformers, self-supervised learning, transfer learning, distributed training (DDP)\\
     \textbf{Vision par ordinateur :} traitement d'images, segmentation, recalage de nuages de points 2D/3D, classification, OpenCV, Open3D\\
-    \textbf{Langues :} mandarin (langue maternelle), anglais (courant), français (niveau professionnel)
+    \textbf{Langues :} mandarin (langue maternelle), anglais (courant, C1), français (niveau professionnel, B2)
     }}
  \end{itemize}
 

@@ -147,7 +147,7 @@
 \section{EDUCATION}
   \resumeSubHeadingListStart
     \resumeSubheading
-    {Master of Science in Computer Science, Specialization in Image}{09/2024 -- 09/2026}
+    {Master of Science in Computer Science (DIGIT)}{09/2024 -- 09/2026}
     {Sorbonne University}{Paris, France}
     \resumeItemListStart
      \resumeItem{\textit{Major Modules}: Image Processing, 3D Graphics Algorithms, Data Science, Computer Architecture, Biomedical Imaging, Pattern Recognition and Machine Learning for Image Understanding, Advanced Methods for Computer Vision/Image Analysis}
@@ -217,12 +217,12 @@
     {\textbf{Job Hunter: LLM-Driven Job Search and CV Tailoring System}}{08/2026 -- 09/2026}
     {Personal Project}{Paris, France}
 
-    \projectdesc{System that collects job postings across France and the EU, scores their fit to a candidate profile with an LLM, and tailors a CV to each posting.}
+    \projectdesc{End-to-end system that collects European job postings, scores candidate fit with an LLM, tailors LaTeX CVs and exposes local tools via MCP.}
     \resumeItemListStart
-      \resumeItem{Built an ingestion layer over 17 sources (about 120 company career boards on ATS platforms, job boards, LinkedIn, France Travail API) that indexed 3,000+ postings, with failures isolated per source and cross-source deduplication combining exact matching and an LLM check.}
-      \resumeItem{Implemented a bilingual (FR/EN) rule-based scorer weighting role category, geography and seniority to screen out mismatches before the LLM judge.}
-      \resumeItem{Added an LLM-as-a-judge that scores each enriched posting against the candidate profile. Its verdict hides weak postings and triggers automatic CV tailoring for the rest, where the LLM only selects from existing CV entries and bullets, so it cannot invent content. So far it has judged 1,000+ postings and produced 200 tailored CVs.}
-      \resumeItem{Automated the pipeline with scheduled jobs (daily fetch, hourly backlog processing, weekly backfill) and a watchdog for missed runs, with a FastAPI dashboard and a Streamlit history board on SQLite to track every application and measure the search funnel.}
+      \resumeItem{Built a fault-isolated ingestion layer across 140+ company ATS boards and job boards (14,000+ postings), using 3-tier cross-source deduplication (ID, URL, normalized title/company plus LLM verification) and a bilingual rule-based pre-filter to drop mismatches before spending LLM calls.}
+      \resumeItem{Designed an LLM-as-a-judge (4,000+ postings scored) that triggers automatic CV tailoring (750+ CVs), restricting the model to selecting from verified CV content so it cannot fabricate experience, with automated LaTeX-to-PDF compilation and layout checks.}
+      \resumeItem{Built a local MCP server (typed tools, resources and prompts) so AI assistants can onboard new users and configure the pipeline, with structured error handling and backup guards.}
+      \resumeItem{Automated job collection and LLM scoring on separate schedules so quota limits never block fetching, with a missed-run watchdog, a FastAPI dashboard backed by SQLite and a Streamlit analytics view.}
     \resumeItemListEnd
 
     \resumeProjectHeadingFourItemResearch
@@ -288,10 +288,10 @@
  \begin{itemize}[leftmargin=0.2in, label={}]
     \small{\item{
     \textbf{Programming \& Tools:} Python, C/C++; PyTorch, scikit-learn, NumPy, pandas; FastAPI, PostgreSQL, SQLite, Pydantic, REST APIs, pytest; Linux, Git, Docker, CI/CD, monitoring\\
-    \textbf{Generative AI \& Evaluation:} Prompt engineering, RAG (embeddings, pgvector, hybrid search, reranking, citations, hallucination guardrails), LlamaIndex, LangGraph agentic pipelines, LoRA SFT \& GRPO fine-tuning with custom reward design, vLLM; LLM-as-a-judge and RAG evaluation (Recall@k, nDCG, faithfulness), cost/latency optimization\\
+    \textbf{Generative AI \& Evaluation:} Prompt engineering, RAG (embeddings, pgvector, hybrid search, reranking, citations, hallucination guardrails), LlamaIndex, LangGraph agentic pipelines, MCP, LoRA SFT \& GRPO fine-tuning with custom reward design, vLLM; LLM-as-a-judge and RAG evaluation (Recall@k, nDCG, faithfulness), cost/latency optimization\\
     \textbf{Deep Learning:} CNNs, Transformers, self-supervised and transfer learning, distributed training (DDP)\\
     \textbf{Computer Vision \& Medical Imaging:} Image processing, segmentation, 2D/3D point cloud registration, classification, CT/CTA segmentation, clinical annotation workflows, class imbalance handling, filtering, FFT, OpenCV, Open3D\\
-    \textbf{Languages:} Mandarin (native), English (fluent), French (professional working proficiency)
+    \textbf{Languages:} Mandarin (native), English (fluent, C1), French (professional working proficiency, B2)
     }}
  \end{itemize}
 
