@@ -11,9 +11,10 @@ target); individual stages are also their own CLI commands / dashboard buttons.
 
 ```
  sources/           fetch every enabled source — WTTJ, company ATS boards,
-   │                LinkedIn, France Travail, HelloWork. Each source is
-   │                isolated: a bad token / rate-limit / network error only
-   │                drops that source's jobs, never the whole run.
+   │                Workday, LinkedIn, France Travail, HelloWork, EURES,
+   │                Arbeitnow, AIJobs. Each source is isolated: a bad token /
+   │                rate-limit / network error only drops that source's jobs,
+   │                never the whole run.
    ▼
  match.screen       rule-based score (0–100) + triage:
    │                  not stored   — not ML-relevant by title, excluded term,
@@ -36,18 +37,19 @@ target); individual stages are also their own CLI commands / dashboard buttons.
    │                Can move a job into or out of the Filtered bucket (e.g. a
    │                "5+ years" line only visible in the body).
    ▼
- llm/judge          Claude fit-judge: 0–100 score + verdict
-   │                (strong | good | stretch | weak) + seniority read, calibrated
-   │                for a junior. Injects the learned preference profile. A
-   │                weak verdict auto-hides the job into the Filtered bucket.
-   │                Skipped (not guessed) when there's no real JD text yet.
+ llm/judge          LLM fit-judge (agy CLI, claude CLI, or Anthropic API):
+   │                0–100 score + verdict (strong | good | stretch | weak) +
+   │                seniority read, calibrated for a junior. Injects the
+   │                learned preference profile. A weak verdict auto-hides the
+   │                job into the Filtered bucket. Skipped (not guessed) when
+   │                there's no real JD text yet.
    ▼
  verdict != weak ──► tailor/engine        reorder the LaTeX CV by relevance,
    │                                       rewrite the tagline, compile to PDF
-   │                                       (latexmk); auto path enforces exactly
-   │                                       2 pages and retries once.
-   │                  apply/cover_letter   draft a cover letter (Claude), grounded
-   │                                       in the real CV, matches the posting's
+   │                                       (latexmk); enforces exact page count
+   │                                       (1 page default) and retries once.
+   │                  apply/cover_letter   draft a cover letter grounded in
+   │                                       the real CV, matching the posting's
    │                                       language.
    │                  → data/cv/<job_id>-<company>/   Nothing is ever submitted
    │                                                  for you.
@@ -55,9 +57,10 @@ target); individual stages are also their own CLI commands / dashboard buttons.
  notify/dispatch    digest of new jobs at/above notifications.min_score →
    │                File (always), Telegram, Email. Stale jobs are dropped.
    ▼
- web/               dashboard: table + kanban + rules + companies pages,
- history_app/       plus a standalone Streamlit funnel / Sankey / timeline
-                    (`jobhunter history`).
+ web/               dashboard: table (with country filter + test-deadline
+ history_app/       alerts) + kanban + rules + companies + /startups + /prep,
+ mcp_server.py      plus a Streamlit funnel view (`jobhunter history`) and
+                    a local stdio MCP server (`jobhunter mcp`).
 ```
 
 **The feedback you give closes the loop.** 👍 interested / 👎 dismiss (with
@@ -69,17 +72,17 @@ your own keyword/company filter rules any time with `jobhunter rules add`. See
 ## Features
 - **Fetch** from Welcome to the Jungle (public Algolia backend), company ATS
   boards (Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, Workable,
-  Teamtailor, Personio, SuccessFactors — most company career pages are one of
-  these underneath), LinkedIn (public guest
-  search, read-only, no login, multiple query/location searches per run),
-  France Travail (official government API — needs a free key, see
-  *Configuration* below), and HelloWork (page-1-only, no login), filtered to
-  France. Every source searches a broadened query set — plain "machine
-  learning engineer" plus "deep learning engineer", "nlp engineer", "computer
-  vision engineer", and "ai engineer" — rather than one narrow phrase.
+  Teamtailor, Personio, SuccessFactors, plus Workday — most company career
+  pages are one of these underneath), LinkedIn (public guest search, read-only,
+  no login, multiple query/location searches per run), France Travail (official
+  government API — needs a free key, see *Configuration* below), HelloWork
+  (page-1-only, no login), EURES (with direct external `apply_url` extraction),
+  Arbeitnow, and AIJobs. Every source searches a broadened query set — plain
+  "machine learning engineer" plus "deep learning engineer", "nlp engineer",
+  "computer vision engineer", and "ai engineer" — rather than one narrow phrase.
 - **Role category**: each job is classified NLP / CV / AI / ML-DL (title
   first, full description as fallback once enriched — see `role_categories`
-  in `config/search.yaml`) and shown as a dashboard column.
+  in `config/scoring.yaml`) and shown as a dashboard column.
 - **Score + filter** with a rule-based, junior-tuned matcher: title-based ML
   relevance gate, internships/alternance excluded, Paris/IDF ranked above
   other-France.
@@ -99,17 +102,29 @@ your own keyword/company filter rules any time with `jobhunter rules add`. See
   under `data/jd/<source>__<external_id>.txt` for offline analysis outside the DB;
   `jobhunter jd-dump` backfills those files for jobs enriched before this existed.
   CLI: `jobhunter enrich [<id>]`.
-- **LLM fit-judge** (Claude): 0–100 score + verdict + reasons + seniority read
-  (`seniority`, `min_years_required`), junior-calibrated.
+- **LLM fit-judge**: 0–100 score + verdict + reasons + seniority read
+  (`seniority`, `min_years_required`), junior-calibrated. Supports `agy` CLI
+  (with automatic quota fallback between model pools), `claude` CLI, or direct
+  `ANTHROPIC_API_KEY`.
 - **LaTeX CV auto-tailoring**: reorders your projects/experience by relevance to
-  each job, rewrites the "Seeking" tagline, compiles to PDF (`latexmk`). Each CV
-  version is tagged `ai` / `revised` / `base`.
+  each job, rewrites the "Seeking" tagline, adapts headers/letters for non-France
+  postings, and compiles to PDF (`latexmk`, 1-page default). Each CV version is
+  tagged `ai` / `revised` / `base`.
 - **Upload your revised CV**: hand the system the final human-polished PDF and it
   becomes that job's CV of record (latest-wins, badged `✎ revised`) without
   destroying the AI versions. `jobhunter cv upload <id> --pdf CV.pdf` / `cv list <id>`,
   or the ⬆ button in the dashboard.
-- **Cover-letter drafting** (Claude): grounded in your real CV, matches the
-  posting's language, never fabricates.
+- **Cover-letter drafting**: grounded in your real CV, matches the posting's
+  language, never fabricates.
+- **Startup discovery & spontaneous outreach (`/startups`)**: discovers newly
+  funded small startups (RSS + Station F + Breega), enriches their careers/ATS
+  pages, scores them on 4 explicit aspects, and drafts cold outreach emails +
+  1-page CVs (`jobhunter startups-discover` / `startups-process` / `outreach`).
+- **Interview prep (`/prep`)**: interactive quiz and coding practice workspace
+  built into the web dashboard.
+- **Online test tracking & country filter**: dedicated `test` status with
+  deadline (`test_due_at`) alert banner at the top of the dashboard, plus a
+  country filter pill bar.
 - **Auto-tailor on a good verdict**: during `jobhunter run`, any new job the LLM
   judge doesn't rate `weak` (i.e. `strong`/`good`/`stretch`) automatically gets a
   CV tailored and a cover letter drafted — capped at `--tailor-limit` (default 10)
@@ -153,8 +168,9 @@ local `.venv`. A conda env under `~/opt/anaconda3/envs` is not evicted.
 conda create -n jobhunter python=3.13 -y
 conda run -n jobhunter pip install -e '.[dev,llm]'
 ```
-LLM features use whichever is available: `ANTHROPIC_API_KEY` (`pip install -e '.[llm]'`)
-or the local `claude` CLI (subscription) — check with `jobhunter llm-status`.
+LLM features support multiple backends — `agy` CLI (with automatic Claude/Gemini
+quota fallback), local `claude` CLI, or `ANTHROPIC_API_KEY` (`pip install -e '.[llm]'`)
+— check the active backend with `jobhunter llm-status`.
 
 ## Use
 ```bash
@@ -260,8 +276,8 @@ interpreter — it's resolved once at install time and written into the plist as
 literal path, not re-resolved on every run.
 
 ### Why not plain cron?
-Every judge/tailor call goes through `claude` CLI, which stores its login
-credential in the macOS **login Keychain**. A `cron`-invoked process runs as a
+CLI-backed LLM providers (`claude` / `agy`) store login credentials in the macOS
+**login Keychain**. A `cron`-invoked process runs as a
 LaunchDaemon in the non-interactive "Background" security session, which macOS
 denies access to Keychain items gated to the interactive user session — so
 `claude` fails with "Not logged in" even though the exact same command works
@@ -295,7 +311,7 @@ This way a quota/rate-limit problem only ever stalls the `process` cron — fetc
 keeps running unaffected — and you can throttle judge/tailor volume
 (`--judge-limit`/`--tailor-limit`/`--judge-min-score`) or pause it entirely
 (`cron uninstall --job process`) without touching the fetch schedule at all.
-Its own tagged `# jobhunter-process` crontab line is managed the same way as
+Its own LaunchAgent (`com.jobhunter.process.plist`) is managed the same way as
 the watchdog's, and it logs to `data/process_cron.log`.
 
 ## Market trends (Grafana / Metabase)
@@ -313,11 +329,17 @@ SQLite stays the source of truth — point a BI tool at it:
   one file per view (default `data/export/`).
 
 ## Configuration
-- `config/search.yaml` — query, role/boost keywords, geo, languages, exclude
-  terms, company blocklist, `min_score`, `max_hits`, `linkedin`, `francetravail`,
-  `hellowork`, `notifications`.
+- `config/search.yaml` — query, geo, languages, exclude terms, company
+  blocklist, `max_hits`, per-source settings (`wttj`, `linkedin`, `francetravail`,
+  `hellowork`, `eures`, `arbeitnow`, `aijobs`), `llm`, `notifications`.
+- `config/scoring.yaml` — `role_categories`, keyword/geo/language/seniority
+  point values, and `min_score`.
 - `config/companies.yaml` — ATS boards to pull (`name`, `ats`, `token`).
-- `templates/cv_base.tex` — the base CV the tailoring reorders.
+- `config/candidate.yaml` — git-ignored personal profile (see
+  `config/candidate.example.yaml`; created automatically during MCP onboarding).
+- `config/judge_preferences.yaml` — standing preferences injected into the LLM judge.
+- `templates/cv_base_{en,fr}_{1,2}p.tex` — base LaTeX CVs the tailoring reorders
+  (see `templates/cv_base.example.tex` for the required macro format).
 
 ### France Travail
 The only source here backed by an official, documented API rather than a scrape.
@@ -344,23 +366,27 @@ writes `data/notifications/`).
 
 ## Tests
 ```bash
-$P -m pytest -q
+$P -m pytest -q --ignore=tests/test_ats_discovery.py
 ```
+(`tests/test_ats_discovery.py` contains an un-mocked live network probe.)
 
 ## Layout
 ```
 jobhunter/
-  sources/                          fetch: wttj, ats, linkedin, francetravail, hellowork
-  match.py                          scoring + relevance/seniority gate; applies active filter rules
+  sources/                          fetch: wttj, ats, workday, linkedin, francetravail, hellowork, eures, arbeitnow, aijobs
+  match.py                          scoring + country detection + relevance/seniority gate; applies active filter rules
   enrich.py                         full-description fetch (new jobs + engaged backlog)
   jd_store.py                       saves each enriched JD to data/jd/ as plain text
   learn.py                          LLM preference-profile condenser
-  llm/provider.py                   Claude seam (API key or claude CLI)
-  llm/judge.py, apply/cover_letter.py   LLM fit-judge (profile-injected) + cover letter
+  llm/provider.py                   multi-backend LLM seam (agy CLI, claude CLI, Anthropic API + quota fallback)
+  llm/judge.py, apply/              LLM fit-judge (profile-injected), cover letter, and startup cold outreach
   tailor/snippet_bank.py, tailor/engine.py   parse + reorder + compile CV
-  db.py                             SQLite: jobs / applications / cv_artifacts / filter_rules / preference_profile
+  startups/                         small-startup discovery, enrichment, 4-aspect judge, and pipeline
+  prep/                             interview quiz & coding practice bank and runner
+  mcp_server.py                     stdio MCP server (tools, resources, prompts, audit logging)
+  db.py                             SQLite: jobs / applications / cv_artifacts / filter_rules / preference_profile / target_startups / mcp_calls
   pipeline.py                       fetch / enrich / judge / tailor / cover orchestration
-  cli.py, web/                      CLI + FastAPI/Jinja dashboard (table + kanban + rules)
+  cli.py, web/                      CLI + FastAPI/Jinja dashboard (table + kanban + rules + companies + /startups + /prep)
 config/, templates/, tests/, data/  (data/ created on first run; git-ignored)
 ```
 
