@@ -22,7 +22,7 @@ from xml.etree import ElementTree
 import httpx
 
 from .. import fetch_diag
-from .ats import _UA, _is_france
+from .ats import _UA, _is_target_location
 
 THROTTLE_SECONDS = 0.3
 
@@ -140,7 +140,7 @@ def probe(company: str, client: httpx.Client | None = None) -> Hit | None:
                 postings = extract(data)
                 if not postings:
                     continue
-                if not any(_is_france(_postings_location(ats_type, p)) for p in postings):
+                if not any(_is_target_location(_postings_location(ats_type, p)) for p in postings):
                     continue
                 return Hit(ats_type, token, len(postings))
         if transient_failures:

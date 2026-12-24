@@ -10,7 +10,8 @@ from pathlib import Path
 
 import httpx
 
-from .. import fetch_diag
+from .. import fetch_diag, match
+from ..config import load_search_config
 from ..lang import counts
 from ..llm import provider
 from ..llm.profile import profile_text
@@ -36,7 +37,7 @@ STOCK_PHRASES = (
 )
 
 SYSTEM = (
-    "You write cover letters for a junior ML engineer applying to roles in France. Rules:\n\n"
+    "You write cover letters for a junior ML engineer applying to roles in France and Europe. Rules:\n\n"
     "- Three or four short paragraphs, 250 to 350 words, written in {language}.\n"
     "- Open with the most specific connection between the candidate's background and this "
     "role, using the posting's own technical terms. Never open with \"I am writing to apply\".\n"
@@ -53,7 +54,7 @@ SYSTEM = (
     "- Say why this company, with something specific from the posting or the company text "
     "(its product, stack or problem). No line that could fit another company.\n"
     "- Close briefly with availability (available immediately; based in Paris, and when the job "
-    "is in another French city, open to relocating there), followed by a sign-off with \"Hongming Fang\".\n"
+    "is outside Paris, open to relocating there), followed by a sign-off with \"Hongming Fang\".\n"
     "- Plain words and short sentences, like the voice samples. No stock phrases (passionate "
     "about, dynamic team, innovative company), no em-dashes or en-dashes as sentence connectors.\n"
     "- Ground every claim in the candidate's real profile below; never invent experience, "
@@ -206,7 +207,11 @@ def _fivegrams(text: str) -> set[str]:
     return {" ".join(w[i:i + 5]) for i in range(len(w) - 4)}
 
 
-def problems(text: str, source_text: str, language: str, voice_text: str = "") -> list[str]:
+_FRENCH_ONLY_TERMS = re.compile(r"\b(?:CDI|CDD|RECE)\b")
+
+
+def problems(text: str, source_text: str, language: str, voice_text: str = "",
+             outside_france: bool = False) -> list[str]:
     """Why this letter should be redone: language, length, dashes, stock phrases, figures
     that are in neither the CV nor the posting (`source_text` is both), and wording copied
     from the voice samples (their facts are not the CV's)."""
@@ -231,7 +236,22 @@ def problems(text: str, source_text: str, language: str, voice_text: str = "") -
         found.append("figures not in the CV or posting, remove them: " + ", ".join(bad))
     if over := [p for p in OVERCLAIM_PHRASES if p in low and p not in source_text.lower()]:
         found.append("do not upgrade an LLM-as-a-judge rating into verified proof: " + ", ".join(over))
+    if outside_france and (fr_terms := sorted(set(_FRENCH_ONLY_TERMS.findall(text)))):
+        found.append("France-only terms used for a non-France role, remove them: " + ", ".join(fr_terms))
     return found
+
+
+def _outside_france_note(job: Job) -> str:
+    if not job.location or not match.is_outside_france(job.location, load_search_config()):
+        return ""
+    return (
+        "\nLOCATION & WORK-PERMIT NOTE (this role is outside France):\n"
+        "- Do NOT use French-only contract terms (CDI, CDD) -- use 'full-time' / 'permanent' "
+        "(or 'temps plein' in French).\n"
+        "- Do NOT mention the French RECE permit (it does not cover work outside France). In the "
+        "closing, state briefly that the candidate is based in Paris, available immediately, open "
+        "to relocating, and requires employer work-permit sponsorship (e.g. EU Blue Card / local permit).\n"
+    )
 
 
 def draft(job: Job, judge_context: str | None = None, cv_text: str | None = None,
@@ -242,6 +262,7 @@ def draft(job: Job, judge_context: str | None = None, cv_text: str | None = None
     is grounded in the full base CV. `language` is the letter's language (the CV's);
     `feedback` is why a previous attempt was rejected; `plan` comes from analyse()."""
     judge_block = f"\nFIT-JUDGE'S OWN ASSESSMENT OF THIS POSTING (background only, don't quote it back):\n{judge_context}\n" if judge_context else ""
+    judge_block += _outside_france_note(job)
     if feedback:
         judge_block += (f"\nYour previous attempt was rejected: {feedback}. Write the whole letter in "
                         f"{'French' if language == 'fr' else 'English'}.\n")
@@ -273,12 +294,13 @@ def draft_to_file(job: Job, out_dir: Path, judge_context: str | None = None,
     plan = analyse(job, source, company_text)
     kw = dict(judge_context=judge_context, cv_text=cv_text, language=language, plan=plan)
     check_source = source + "\n" + (job.description or "")
+    outside = bool(job.location) and match.is_outside_france(job.location, load_search_config())
     text = draft(job, **kw)
     voice = VOICE_FILE.read_text(encoding="utf-8") if VOICE_FILE.exists() else ""
-    found = problems(text, check_source, language, voice)
+    found = problems(text, check_source, language, voice, outside_france=outside)
     if found:
         retry = draft(job, feedback="; ".join(found), **kw)
-        retry_found = problems(retry, check_source, language, voice)
+        retry_found = problems(retry, check_source, language, voice, outside_france=outside)
         if len(retry_found) <= len(found):   # keep the better of the two
             text, found = retry, retry_found
     if found:

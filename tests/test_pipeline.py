@@ -299,17 +299,21 @@ def test_fetch_arbeitnow_disabled_returns_nothing(monkeypatch):
 def test_fetch_eures_loops_over_configured_queries(monkeypatch):
     calls = []
 
-    def fake_fetch(query, max_hits):
-        calls.append((query, max_hits))
-        return [Job(source="eures", external_id=query, title=query, company="Acme")]
+    def fake_fetch(query, max_hits, country="fr"):
+        calls.append((query, max_hits, country))
+        return [Job(source="eures", external_id=f"{country}:{query}", title=query, company="Acme")]
 
     monkeypatch.setattr(pipeline.eures, "fetch", fake_fetch)
     cfg = {"query": "machine learning engineer",
            "eures": {"enabled": True, "max_hits": 50,
+                     "countries": ["fr", "nl"],
                      "queries": ["machine learning engineer", "nlp engineer"]}}
     jobs = pipeline._fetch_eures(cfg)
-    assert calls == [("machine learning engineer", 50), ("nlp engineer", 50)]
-    assert len(jobs) == 2
+    assert calls == [
+        ("machine learning engineer", 50, "fr"), ("nlp engineer", 50, "fr"),
+        ("machine learning engineer", 50, "nl"), ("nlp engineer", 50, "nl"),
+    ]
+    assert len(jobs) == 4
 
 
 def test_fetch_eures_disabled_returns_nothing(monkeypatch):
@@ -455,7 +459,7 @@ def test_enrich_one_leaves_location_alone_when_jd_does_not_confirm_remote(tmp_db
     with db.connect() as conn:
         after = db.get_job(conn, jid)
     assert after["location"] == "Berlin, Germany"
-    assert after["geo_tier"] == "outside"
+    assert after["geo_tier"] == "eu_onsite"
 
 
 def test_enrich_one_does_not_double_tag_already_remote_location(tmp_db, config, monkeypatch):

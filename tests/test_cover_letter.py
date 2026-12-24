@@ -250,3 +250,19 @@ def test_prompts_keep_monitoring_in_english_and_forbid_unrelated_tool_stretching
     assert "monitoring" in CL._LANGUAGE["fr"]
     assert "never equate unrelated tools" in CL.SYSTEM
     assert "never stretch an unrelated tool" in CL.ANALYSIS_PROMPT
+
+
+def test_outside_france_draft_injects_sponsorship_note_and_flags_cdi_rece(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(CL.provider, "generate", lambda prompt, **kw: seen.update(prompt=prompt) or "x")
+    nl_job = Job(source="linkedin", external_id="3", title="ML Engineer", company="Acme",
+                 location="Amsterdam, Netherlands", description="Build LLM systems.")
+    CL.draft(nl_job)
+    assert "LOCATION & WORK-PERMIT NOTE" in seen["prompt"]
+    assert "Do NOT use French-only contract terms" in seen["prompt"]
+    assert "requires employer work-permit sponsorship" in seen["prompt"]
+
+    bad = EN_LETTER + " I am seeking a CDI role under my RECE permit."
+    found = CL.problems(bad, EN_LETTER, "en", outside_france=True)
+    assert any("France-only terms" in p and "CDI" in p and "RECE" in p for p in found)
+    assert not any("France-only terms" in p for p in CL.problems(bad, EN_LETTER, "en", outside_france=False))

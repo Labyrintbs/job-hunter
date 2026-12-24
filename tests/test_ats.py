@@ -71,7 +71,7 @@ def test_ashby_tracks_non_france_drop(monkeypatch):
 def test_smartrecruiters_france_filter(monkeypatch):
     _patch(monkeypatch, {"content": [
         {"id": "s1", "name": "ML Engineer", "location": {"city": "Paris", "region": "IDF", "country": "fr"}},
-        {"id": "s2", "name": "Other", "location": {"city": "Berlin", "country": "de"}},
+        {"id": "s2", "name": "Other", "location": {"city": "Madrid", "country": "es"}},
     ]})
     jobs = ats.fetch_smartrecruiters("acme", "Acme")
     assert len(jobs) == 1 and jobs[0].source == "smartrecruiters"
@@ -183,7 +183,7 @@ def test_teamtailor_france_filter_and_multi_location_join(monkeypatch):
                           "jobLocation": [{"address": {"addressLocality": "Paris", "addressCountry": "FR"}}]}},
         {"id": "t2", "title": "Multi-location freelance", "url": "http://t/2",
          "_jobposting": {"jobLocation": [
-             {"address": {"addressLocality": "Berlin", "addressCountry": "DE"}},
+             {"address": {"addressLocality": "Madrid", "addressCountry": "ES"}},
              {"address": {"addressRegion": "USA", "addressCountry": "US"}},
          ]}},
     ]})
@@ -232,7 +232,7 @@ _PERSONIO_XML = """<?xml version="1.0" encoding="UTF-8"?>
 </position>
 <position>
     <id>2</id>
-    <office>Berlin, Germany</office>
+    <office>Madrid, Spain</office>
     <name>Other</name>
 </position>
 </workzag-jobs>"""
@@ -274,7 +274,7 @@ _SUCCESSFACTORS_XML = """<?xml version="1.0" encoding="UTF-8"?>
 <guid>2</guid>
 <g:id>2</g:id>
 <g:employer>Acme Corp</g:employer>
-<g:location>Berlin, Germany, DE</g:location>
+<g:location>Madrid, Spain, ES</g:location>
 </item>
 </channel></rss>"""
 

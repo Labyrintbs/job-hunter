@@ -158,11 +158,10 @@ def _french_departement(loc: str) -> str:
 
 def geo_tier(location: str, config: dict) -> str:
     """Coarse geography bucket for analytics: idf | major_city | europe_remote |
-    remote | france | outside | unknown. IDF wins first (it's the application
-    focus), then the named major-city list (a bare city name like "Lyon" has no
-    "France" in it, so it needs its own check ahead of the generic literal-"france"
-    fallback), then remote (split into europe_remote vs plain remote depending on
-    whether an EU country name is present alongside the remote term)."""
+    remote | france | eu_onsite | outside | unknown. IDF wins first (it's the
+    application focus), then the named major-city list, then remote (split into
+    europe_remote vs plain remote), then other France, then EU relocation
+    targets (BE/NL/DE/LU/IE)."""
     loc = (location or "").lower()
     if not loc:
         return "unknown"
@@ -179,13 +178,56 @@ def geo_tier(location: str, config: dict) -> str:
     dept = _french_departement(loc)
     if dept:
         return "idf" if dept in _IDF_DEPARTEMENTS else "france"
+    reloc = list(config.get("relocation_countries", [])) + list(config.get("relocation_cities", []))
+    if any(r.lower() in loc for r in reloc):
+        return "eu_onsite"
     return "outside"
+
+
+def is_outside_france(location: str, config: dict) -> bool:
+    """True when the job location is outside France (EU relocation, EU remote, or
+    other foreign country), so CV headers and cover letters drop French-only
+    CDI/CDD and RECE wording."""
+    return geo_tier(location, config) in ("eu_onsite", "europe_remote", "outside")
+
+
+DASHBOARD_COUNTRIES = ("France", "Belgium", "Netherlands", "Germany", "Luxembourg", "Ireland", "Other")
+
+_COUNTRY_HINTS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("Belgium", ("belgium", "belgique", "belgië", "brussels", "bruxelles", "antwerp", "antwerpen",
+                 "ghent", "gent", "leuven", "wallonia", "flanders", "liège", "liege", "namur")),
+    ("Netherlands", ("netherlands", "nederland", "amsterdam", "eindhoven", "utrecht", "delft",
+                     "rotterdam", "the hague", "den haag", "groningen", "maastricht", "leiden")),
+    ("Germany", ("germany", "deutschland", "berlin", "munich", "münchen", "hamburg", "frankfurt",
+                 "stuttgart", "cologne", "köln", "düsseldorf", "dusseldorf", "leipzig", "dresden",
+                 "karlsruhe", "aachen", "bonn", "heidelberg", "nuremberg", "nürnberg")),
+    ("Luxembourg", ("luxembourg",)),
+    ("Ireland", ("ireland", "dublin", "cork", "galway", "limerick")),
+)
+
+
+def detect_country(location: str, config: dict) -> str:
+    """Coarse country label for dashboard filtering: one of DASHBOARD_COUNTRIES."""
+    loc = (location or "").lower()
+    if not loc:
+        return "Other"
+    # Check explicit non-France targets before generic France/remote checks so
+    # "Remote - Germany" or "Brussels, Belgium" never falls into France/Other.
+    for country, hints in _COUNTRY_HINTS:
+        if any(h in loc for h in hints):
+            return country
+    if ("france" in loc
+            or any(l.lower() in loc for l in config.get("locations", []))
+            or any(c.lower() in loc for c in config.get("major_cities", []))
+            or _french_departement(loc)):
+        return "France"
+    return "Other"
 
 
 def _geo_tier(job: Job, config: dict) -> tuple[int, str]:
     """Returns (bonus_points, reason). Paris/IDF ranks above a named major city,
     which ranks above europe_remote, which ranks above generic other-France
-    mobility."""
+    mobility and EU relocation targets."""
     tier = geo_tier(job.location, config)
     if tier == "idf":
         return config.get("idf_bonus", 20), f"geo: Paris/IDF ({job.location})"
@@ -201,6 +243,8 @@ def _geo_tier(job: Job, config: dict) -> tuple[int, str]:
     if tier == "remote":
         bonus = config.get("remote_france_bonus", 8) if config.get("allow_remote_france") else 0
         return bonus, f"geo: remote/France mobility ({job.location})"
+    if tier == "eu_onsite":
+        return config.get("eu_onsite_bonus", 8), f"geo: EU relocation target -- requires work permit sponsorship ({job.location})"
     return config.get("outside_france_penalty", -5), f"geo: outside France ({job.location})"
 
 

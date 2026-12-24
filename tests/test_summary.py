@@ -51,6 +51,28 @@ def test_clean_company(raw, clean):
     assert summary.clean_company(raw) == clean
 
 
+@pytest.mark.parametrize("platform", ["Free-Work", "FREEWORK", "STATION F", "Collective.work", "Talents Handicap"])
+def test_a_job_platform_is_not_treated_as_the_company(platform):
+    assert summary.clean_company(platform) == ""
+    assert summary.closing_line("ML Engineer", platform) == "Looking to bring this to the ML Engineer role."
+
+
+def test_a_summary_naming_a_job_platform_is_rejected():
+    s = GOOD.replace("Acme", "Free-Work")
+    assert "platform" in summary.validate_summary(s, f"{CV_TEXT} ML Engineer Free-Work", "")
+
+
+def test_build_for_a_platform_job_names_no_company(monkeypatch):
+    seen = {}
+
+    def fake(job, anchor, title, company, feedback="", **k):
+        seen["company"] = company
+        return GOOD.replace(" at Acme", "")
+    monkeypatch.setattr(summary, "generate_summary", fake)
+    res = summary.build(_job(company="Free-Work"), "AI", CV_TEXT)
+    assert seen["company"] == "" and res.reason == "" and "Free-Work" not in res.text
+
+
 def test_closing_line_uses_whatever_is_clean():
     assert summary.closing_line("ML Engineer (H/F)", "Acme") == \
         "Looking to bring this to the ML Engineer role at Acme."

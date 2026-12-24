@@ -25,6 +25,10 @@ MIN_WORDS, MAX_WORDS, MAX_SENTENCES = 35, 58, 3
 
 _NOISE_COMPANIES = {"non renseigné", "non renseigne", "confidentiel", "confidential",
                     "anonymous", "stealth", "n/a", "unknown"}
+# Job boards and intermediaries listed as the company, not the employer: the summary
+# stays general (no company named) rather than naming one.
+PLATFORM_COMPANIES = {"free-work", "freework", "free work", "station f", "collective.work",
+                      "talents handicap"}
 _TITLE_NOISE = re.compile(
     r"\(?\b(?:[hf]\s*/\s*[fh](?:\s*/\s*nb)?|[fmw]\s*/\s*[fmw]\s*/\s*[dxn])\b\)?", re.I)
 _CONTRACT_TAG = re.compile(
@@ -102,7 +106,7 @@ def clean_title(title: str) -> str:
 
 def clean_company(company: str) -> str:
     c = html.unescape(company or "").strip()
-    if not (2 <= len(c) <= 40) or c.lower() in _NOISE_COMPANIES:
+    if not (2 <= len(c) <= 40) or c.lower() in _NOISE_COMPANIES | PLATFORM_COMPANIES:
         return ""
     return c
 
@@ -187,6 +191,9 @@ def validate_summary(text: object, allowed_text: str, company: str = "", lang: s
     if _OLD_SCHOOL.search(s):
         return "names the Beijing school; name Sorbonne University instead"
     allowed, low = allowed_text.lower(), s.lower()
+    for platform in PLATFORM_COMPANIES:
+        if _has(platform, low):
+            return f"names the job platform {platform}"
     for tool in _UNCLAIMED_TOOLS:
         if _has(tool, low) and not _has(tool, allowed):
             return f"unsupported term {tool}"
@@ -253,7 +260,7 @@ def generate_summary(job: Job, anchor: str, title: str, company: str, feedback: 
     prompt = (
         f"CANDIDATE CV ({'French' if lang == 'fr' else 'English'} version):\n{profile_text(lang)}\n\n"
         f"EXAMPLE OF THE INTENDED CONTENT AND TONE (for this kind of role; adapt it, do not copy it):\n{anchor}\n\n"
-        f"JOB POSTING:\nTitle: {job.title}\nCompany: {job.company}\n"
+        f"JOB POSTING:\nTitle: {job.title}\nCompany: {company or 'not named'}\n"
         f"Description:\n{(job.description or '')[:6000]}\n\n"
         + (f"Name the company once, and refer to the role by its core job title, not the whole "
            f"posting title (for example: {target}).\n" if target else "")

@@ -74,6 +74,16 @@ def _fetch_linkedin(config: dict) -> list:
             backoff_base=li.get("backoff_seconds", 2.0),
             workplace_type=er.get("workplace_type", "2"),
         )
+    rl = li.get("relocation") or {}
+    if rl.get("enabled"):
+        jobs += linkedin.fetch(
+            queries=rl.get("queries") or queries,
+            locations=rl.get("locations") or [],
+            max_pages=rl.get("max_pages", 4),
+            recent_hours=li.get("recent_hours", 168),
+            max_retries=li.get("max_retries", 3),
+            backoff_base=li.get("backoff_seconds", 2.0),
+        )
     return jobs
 
 
@@ -120,9 +130,11 @@ def _fetch_eures(config: dict) -> list:
     if not eu.get("enabled"):
         return []
     queries = eu.get("queries") or [config["query"]]
+    countries = eu.get("countries") or ["fr"]
     jobs: list = []
-    for q in queries:
-        jobs += eures.fetch(q, max_hits=eu.get("max_hits", 200))
+    for c in countries:
+        for q in queries:
+            jobs += eures.fetch(q, max_hits=eu.get("max_hits", 200), country=c)
     return jobs
 
 
@@ -642,10 +654,12 @@ def backfill_eures(force: bool = False) -> dict:
 
     eu = config.get("eures") or {}
     queries = eu.get("queries") or [config["query"]]
+    countries = eu.get("countries") or ["fr"]
     jobs: list = []
     with fetch_diag.run_tracking() as tracker:
-        for q in queries:
-            jobs += eures.fetch(q, max_hits=bf.get("max_hits", 2000))
+        for c in countries:
+            for q in queries:
+                jobs += eures.fetch(q, max_hits=bf.get("max_hits", 2000), country=c)
 
     with db.connect() as conn:
         kept = _persist_jobs(conn, config, jobs)
@@ -997,8 +1011,17 @@ def enrich_one(job_id: int) -> dict:
             return {"job_id": job_id, "error": "not found"}
         source, ext, url = row["source"], row["external_id"], row["url"]
         title, company = row["title"], row["company"]
+    apply_url = ""
     with fetch_diag.run_tracking() as tracker:
-        text = enrich.fetch_full_text(source, ext, url)
+        if source == "eures":
+            detail = eures.fetch_detail(ext)
+            apply_url = detail.get("apply_url", "")
+            text = (enrich.fetch_full_text("generic", ext, apply_url) if apply_url else "") or detail.get("description", "")
+        else:
+            text = enrich.fetch_full_text(source, ext, url)
+    if apply_url:
+        with db.connect() as conn:
+            db.set_apply_url(conn, job_id, apply_url)
     if not text:
         with db.connect() as conn:
             db.bump_enrich_attempts(conn, job_id)

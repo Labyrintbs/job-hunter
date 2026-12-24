@@ -141,3 +141,32 @@ def test_fetch_stops_when_a_page_is_empty(monkeypatch):
 
     assert jobs == []
     assert len(client.bodies) == 1
+
+
+def test_fetch_supports_non_france_countries(monkeypatch):
+    page = {"numberRecords": 1, "jvs": [_jv(jid="MjEzVkxaSCA5", location_map={"NL": ["NL329"]})]}
+    client = Client([page])
+    monkeypatch.setattr(eures.httpx, "Client", lambda *a, **k: client)
+    monkeypatch.setattr(eures.time, "sleep", lambda *_: None)
+
+    jobs = eures.fetch("machine learning", max_hits=10, country="nl")
+
+    assert client.bodies[0]["locationCodes"] == ["nl"]
+    assert jobs[0].location == "Amsterdam, Netherlands"
+    assert jobs[0].url == "https://europa.eu/eures/portal/jv-se/jv-details/MjEzVkxaSCA5?lang=en"
+
+
+def test_extract_apply_url_prefers_direct_employer_url_over_portal():
+    detail = {
+        "jvProfiles": {
+            "de": {
+                "applicationInstructions": [
+                    "Internetadresse: https://www.careers.philips.com/de/de/job/586913/CT-AI. "
+                    "BA: https://www.arbeitsagentur.de/jobsuche/jobdetail/10001"
+                ]
+            }
+        }
+    }
+    assert eures.extract_apply_url(detail) == "https://www.careers.philips.com/de/de/job/586913/CT-AI"
+    portal_only = {"jvProfiles": {"de": {"applicationInstructions": ["https://www.arbeitsagentur.de/jobsuche/1"]}}}
+    assert eures.extract_apply_url(portal_only) == "https://www.arbeitsagentur.de/jobsuche/1"

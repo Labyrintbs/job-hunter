@@ -35,9 +35,11 @@ LIST_END = r"\resumeSubHeadingListEnd"
 # file under these names.
 SECTIONS = {
     "en": {"projects": r"PROJECTS[^}]*", "experience": r"PROFESSIONAL EXPERIENCE",
-           "skills": "SKILLS", "tagline": r"\{Seeking[^\n]*\}"},
+           "skills": "SKILLS", "tagline": r"\{Seeking[^\n]*\}",
+           "permit": r"\{Work permit:[^\n]*\}"},
     "fr": {"projects": r"PROJETS[^}]*", "experience": r"EXPÉRIENCE PROFESSIONNELLE",
-           "skills": "COMPÉTENCES", "tagline": r"\{[^\n{}]*\(CDI/CDD\)[^\n]*\}"},
+           "skills": "COMPÉTENCES", "tagline": r"\{[^\n{}]*\(CDI/CDD\)[^\n]*\}",
+           "permit": r"\{Autorisation de travail[^\n]*\}"},
 }
 
 
@@ -212,6 +214,7 @@ class ParsedCV:
     experiences: list[Block]
     skills: list[SkillCategory]
     lang: str = "en"
+    permit_line: str = ""  # the "Work permit: ..." / "Autorisation de travail..." line (verbatim)
 
 
 def terms_in(text: str) -> set[str]:
@@ -287,6 +290,11 @@ def parse(base_path: Path, lang: str = "en") -> ParsedCV:
     if hm:
         heading = hm.group(0)
 
+    permit = ""
+    pm = re.search(names["permit"], doc)
+    if pm:
+        permit = pm.group(0)
+
     projects: list[Block] = []
     proj = _section_body(doc, names["projects"])
     if proj:
@@ -298,7 +306,8 @@ def parse(base_path: Path, lang: str = "en") -> ParsedCV:
         experiences = [Block(t, _tag(t)) for t in _split_items(exp[2], EXPERIENCE_MACRO)]
 
     return ParsedCV(document=doc, heading_line=heading, projects=projects,
-                     experiences=experiences, skills=_parse_skills(doc, lang), lang=lang)
+                     experiences=experiences, skills=_parse_skills(doc, lang), lang=lang,
+                     permit_line=permit)
 
 
 def reassemble(doc: str, section_title_regex: str, ordered_items: list[Block]) -> str:

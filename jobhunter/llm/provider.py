@@ -38,12 +38,12 @@ MODEL = os.environ.get("JOBHUNTER_MODEL", "claude-sonnet-5-5")
 # Cheaper model for calls that only classify or pick ids (block selection, fit judge);
 # pass model=FAST_MODEL. Anything that writes text for the CV or letter uses MODEL.
 FAST_MODEL = os.environ.get("JOBHUNTER_FAST_MODEL", "claude-sonnet-5")
-GEMINI_MODEL = os.environ.get("JOBHUNTER_GEMINI_MODEL", "gemini-4-neon-low")
-GEMINI_FAST_MODEL = os.environ.get("JOBHUNTER_GEMINI_FAST_MODEL", "gemini-4-hydrogen-medium")
+GEMINI_MODEL = os.environ.get("JOBHUNTER_GEMINI_MODEL", "claude-sonnet-5-5-low")
+GEMINI_FAST_MODEL = os.environ.get("JOBHUNTER_GEMINI_FAST_MODEL", "claude-sonnet-5-5-low")
 # Alternative pool inside the same Google Antigravity subscription (`agy`), used when
-# Gemini Models hit a quota limit and gemini_3p_fallback is enabled.
-AGY_CLAUDE_MODEL = os.environ.get("JOBHUNTER_AGY_CLAUDE_MODEL", "claude-sonnet-5-5-low")
-AGY_CLAUDE_FAST_MODEL = os.environ.get("JOBHUNTER_AGY_CLAUDE_FAST_MODEL", "claude-sonnet-5-5-low")
+# the primary pool hits a quota limit and gemini_3p_fallback is enabled.
+AGY_CLAUDE_MODEL = os.environ.get("JOBHUNTER_AGY_CLAUDE_MODEL", "gemini-4-neon-low")
+AGY_CLAUDE_FAST_MODEL = os.environ.get("JOBHUNTER_AGY_CLAUDE_FAST_MODEL", "gemini-4-hydrogen-medium")
 _QUOTA_ERROR_RE = re.compile(
     r"quota|rate.?limit|limit\s+(?:reached|exceeded)|resource.?exhausted|\b429\b|out of capacity",
     re.IGNORECASE,
@@ -473,10 +473,11 @@ def _generate_for(provider_name: str, prompt: str, system: str | None, max_token
             return _generate_gemini_cli(prompt, system, timeout, json_schema=json_schema,
                                         model=resolved_model, step=step)
         except LLMUnavailable as exc:
-            # Only switch pools within agy on quota exhaustion (and never loop if already on 3P).
-            if gemini_3p_fallback_enabled() and _is_quota_error(exc) and resolved_model.startswith("gemini"):
+            # Switch pools within agy on quota exhaustion (and never loop if alt matches primary).
+            alt_model = _agy_claude_model(model)
+            if gemini_3p_fallback_enabled() and _is_quota_error(exc) and alt_model != resolved_model:
                 return _generate_gemini_cli(prompt, system, timeout, json_schema=json_schema,
-                                            model=_agy_claude_model(model), step=step)
+                                            model=alt_model, step=step)
             raise
     if _has_api_key():
         # max_tokens applies here; the CLI paths have no equivalent knob.

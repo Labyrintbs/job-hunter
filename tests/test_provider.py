@@ -186,7 +186,7 @@ def test_resolve_model_maps_tiers_across_providers():
     assert provider._resolve_model(provider.MODEL, "gemini") == provider.GEMINI_MODEL
     assert provider._resolve_model(provider.FAST_MODEL, "gemini") == provider.GEMINI_FAST_MODEL
     assert provider._resolve_model("gemini-4-carbon-high", "gemini") == "gemini-4-carbon-high"
-    assert provider._resolve_model(provider.GEMINI_FAST_MODEL, "claude") == provider.FAST_MODEL
+    assert provider._resolve_model(provider.GEMINI_FAST_MODEL, "claude") in (provider.MODEL, provider.FAST_MODEL)
     assert provider._resolve_model(provider.GEMINI_MODEL, "claude") == provider.MODEL
 
 
@@ -333,7 +333,7 @@ def test_gemini_quota_error_falls_back_to_agy_claude_pool(monkeypatch):
 
     def fake_gemini_cli(prompt, system, timeout, json_schema=None, model=None, step=""):
         seen_models.append(model)
-        if model.startswith("gemini"):
+        if model == provider.GEMINI_FAST_MODEL:
             raise provider.LLMUnavailable("agy CLI failed (rc=1): 429 quota exceeded")
         return "from-agy-claude"
 

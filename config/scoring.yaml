@@ -264,6 +264,7 @@ other_france_bonus: 10        # any other named French city -- always a real,
                                # opportunistic part of the search, not gated
                                # behind allow_remote_france.
 remote_france_bonus: 8        # only applied if search.yaml's allow_remote_france is true
+eu_onsite_bonus: 8            # BE/NL/DE/LU/IE on-site/hybrid relocation targets
 unspecified_geo_bonus: 5
 outside_france_penalty: -5
 

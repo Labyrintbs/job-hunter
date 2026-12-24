@@ -145,3 +145,19 @@ companies:
   - { name: Webnet, ats: recruitee, token: webnet }
   - { name: fortil group, ats: teamtailor, token: fortil }
   - { name: "Hubvisory", ats: recruitee, token: hubvisory }
+  - { name: "GetVocal AI", ats: workable, token: getvocal-ai }
+  - { name: "ABSYS CYBORG", ats: teamtailor, token: absyscyborg }
+  - { name: "Modjo", ats: teamtailor, token: modjo }
+  - { name: "WINAMAX", ats: lever, token: winamax }
+  - { name: "Jobgether", ats: lever, token: jobgether }
+  - { name: "EverAI", ats: ashby, token: everai }
+  - { name: "OCTO Technology", ats: smartrecruiters, token: octotechnology }
+  - { name: "advanced engineering GmbH", ats: recruitee, token: advanced }
+  - { name: "Knowunity GmbH", ats: ashby, token: knowunity }
+  - { name: "Manychat", ats: ashby, token: manychat }
+  - { name: "Consort Group", ats: teamtailor, token: consortgroup }
+  - { name: "GROUPE LR TECHNOLOGIES", ats: teamtailor, token: groupelrtechnologies }
+  - { name: "Esri", ats: greenhouse, token: esri }
+  - { name: "NEXTON", ats: smartrecruiters, token: nexton }
+  - { name: "Uncovr", ats: ashby, token: uncovr }
+  - { name: "ORNESS", ats: recruitee, token: orness }

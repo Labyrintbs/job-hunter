@@ -11,8 +11,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import NamedTuple
 
-from .. import fetch_diag
-from ..config import DATA_DIR, REPO_ROOT
+from .. import fetch_diag, match
+from ..config import DATA_DIR, REPO_ROOT, load_search_config
 from ..db import CV_FALLBACK_NOTE
 from ..lang import counts, job_language
 from ..llm import provider
@@ -282,16 +282,33 @@ def _select_blocks(job: Job, parsed: ParsedCV, terms: set[str],
 AVAILABILITY = {"en": "available immediately", "fr": "disponible immédiatement"}
 
 
-def _tagline(role_category: str = "", lang: str = "en") -> str:
+def _tagline(role_category: str = "", lang: str = "en", outside_france: bool = False) -> str:
     # Deliberately generic (no per-job targeting clause), two fixed variants
-    # only by role_category -- see templates/cv_tailoring_workflow.md. Default
-    # variant matches the base CV's own heading line (templates/cv_base*.tex).
+    # only by role_category -- see templates/cv_tailoring_workflow.md. Non-France
+    # EU roles drop French-specific "(CDI/CDD)" and "Île-de-France" wording.
     pm = role_category == "PM"
+    if outside_france:
+        if lang == "fr":
+            role = "Product Manager IA" if pm else "Ingénieur Machine Learning"
+            return f"{{{role} (temps plein), \\textbf{{{AVAILABILITY['fr']}}} — basé à Paris, ouvert à la relocalisation}}"
+        role = "AI Product Manager" if pm else "Machine Learning"
+        return f"{{Seeking a full-time {role} role, \\textbf{{{AVAILABILITY['en']}}} — based in Paris, open to relocation}}"
     if lang == "fr":
         role = "Product Manager IA" if pm else "Ingénieur Machine Learning"
         return f"{{{role} (CDI/CDD), \\textbf{{{AVAILABILITY['fr']}}} — Île-de-France, ouvert à la mobilité}}"
     role = "an AI Product Manager" if pm else "a Machine Learning"
     return f"{{Seeking {role} role (CDI/CDD), \\textbf{{{AVAILABILITY['en']}}} — Île-de-France, open to mobility}}"
+
+
+def _permit_line(lang: str = "en", outside_france: bool = False) -> str | None:
+    """Replacement work-permit line for non-France roles (French RECE does not
+    authorize work in BE/NL/DE/LU/IE). Returns None for France so the master's
+    RECE line stays untouched."""
+    if not outside_france:
+        return None
+    if lang == "fr":
+        return r"{Autorisation de travail : nécessite un permis de travail (Carte Bleue UE / permis local)}"
+    return r"{Work permit: requires employer sponsorship (EU Blue Card / local permit)}"
 
 
 def _slug(text: str) -> str:
@@ -345,8 +362,12 @@ class Draft(NamedTuple):
         doc = snippet_bank.reassemble(parsed.document, names["projects"], trimmed(sel.projects, plan.projects))
         doc = snippet_bank.reassemble(doc, names["experience"], trimmed(sel.experiences, plan.experiences))
         doc = snippet_bank.reassemble_skills(doc, skills, lang, columns)
+        outside = bool(self.job.location) and match.is_outside_france(self.job.location, load_search_config())
         if parsed.heading_line:
-            doc = doc.replace(parsed.heading_line, _tagline(self.role_category, lang), 1)
+            doc = doc.replace(parsed.heading_line, _tagline(self.role_category, lang, outside_france=outside), 1)
+        permit = _permit_line(lang, outside_france=outside)
+        if permit and parsed.permit_line:
+            doc = doc.replace(parsed.permit_line, permit, 1)
         doc = snippet_bank.set_summary(doc, summary.latex_escape(self.summ.text))
         return courses.apply(doc, f"{self.job.title} {self.job.description}", keep=plan.modules)
 

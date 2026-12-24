@@ -84,6 +84,45 @@ europe_countries:
   - Cyprus
 allow_remote_europe: true
 
+# Non-France EU countries where the candidate is open to on-site/hybrid relocation
+# (requires employer work-permit sponsorship / EU Blue Card -- French RECE does not
+# apply). Scored below France via eu_onsite_bonus; see match.py's geo_tier().
+relocation_countries:
+  - Belgium
+  - Belgique
+  - "België"
+  - Netherlands
+  - Nederland
+  - Germany
+  - Deutschland
+  - Luxembourg
+  - Ireland
+relocation_cities:
+  - brussels
+  - bruxelles
+  - antwerp
+  - ghent
+  - leuven
+  - amsterdam
+  - eindhoven
+  - utrecht
+  - delft
+  - rotterdam
+  - the hague
+  - berlin
+  - munich
+  - "münchen"
+  - hamburg
+  - frankfurt
+  - stuttgart
+  - cologne
+  - "köln"
+  - "düsseldorf"
+  - dusseldorf
+  - dublin
+  - cork
+  - galway
+
 # Languages to keep (matched loosely against posting language / content).
 languages: ["fr", "en"]
 
@@ -264,6 +303,26 @@ linkedin:
       - "Europe"
     workplace_type: "2"
     max_pages: 5
+  # Third pass: on-site/hybrid relocation targets in neighbouring EU countries
+  # (BE/NL/DE/LU/IE -- requires work-permit sponsorship). Bounded pages & core
+  # queries so guest search stays fast and rate-limit-safe.
+  relocation:
+    enabled: false
+    queries:
+      - "machine learning engineer"
+      - "deep learning engineer"
+      - "nlp engineer"
+      - "computer vision engineer"
+      - "ai engineer"
+      - "llm engineer"
+      - "data scientist"
+    locations:
+      - "Belgium"
+      - "Netherlands"
+      - "Germany"
+      - "Luxembourg"
+      - "Ireland"
+    max_pages: 4
 
 # France Travail (Pôle emploi) official API — needs a free key, see README.
 # Credentials: FRANCE_TRAVAIL_CLIENT_ID / FRANCE_TRAVAIL_CLIENT_SECRET env vars.
@@ -325,6 +384,7 @@ arbeitnow:
 eures:
   enabled: true
   fetch_interval_hours: 6
+  countries: ["fr"]
   queries:
     - "machine learning engineer"
     - "deep learning engineer"
@@ -483,3 +543,11 @@ llm:
   gemini_3p_fallback: true
   fallback: false
   dedup_slim: true
+
+# Small-startup discovery feeds (jobhunter startups-discover / startups-process).
+startups:
+  feeds:
+    - { name: siliconcanals, url: "https://siliconcanals.com/feed/" }
+    - { name: maddyness, url: "https://www.maddyness.com/feed/", default_country: France }
+    - { name: tech-eu, url: "https://tech.eu/feed/" }
+    - { name: frenchweb, url: "https://www.frenchweb.fr/feed", default_country: France }

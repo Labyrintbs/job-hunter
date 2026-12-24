@@ -324,11 +324,46 @@ def test_europe_remote_bonus_disabled_via_config(config):
     assert without_bonus < with_bonus
 
 
-def test_non_remote_foreign_city_still_penalized(config):
-    """A bare foreign city with no remote signal is a real relocation posting --
-    must not be rewarded just because its country is in europe_countries."""
-    s = screen(J(loc="Berlin, Germany"), config)
+def test_non_remote_foreign_city_outside_relocation_list_still_penalized(config):
+    """A bare foreign city outside the BE/NL/DE/LU/IE relocation list with no
+    remote signal must still be penalized as outside France."""
+    s = screen(J(loc="Madrid, Spain"), config)
     assert "outside France" in s.reasons
+
+
+@pytest.mark.parametrize("loc", [
+    "Brussels, Belgium", "Amsterdam, Netherlands", "Berlin, Germany",
+    "München (81671)", "Luxembourg", "Dublin, Ireland",
+])
+def test_relocation_eu_countries_tier_as_eu_onsite(config, loc):
+    assert match.geo_tier(loc, config) == "eu_onsite"
+    assert match.is_outside_france(loc, config) is True
+    s = screen(J(loc=loc), config)
+    assert "EU relocation target" in s.reasons
+
+
+def test_eu_onsite_ranks_below_other_france_and_above_outside(config):
+    outside = screen(J(loc="Madrid, Spain"), config).score
+    eu_onsite = screen(J(loc="Amsterdam, Netherlands"), config).score
+    other_france = screen(J(loc="Amiens, Hauts-de-France, France"), config).score
+    assert outside < eu_onsite < other_france
+
+
+@pytest.mark.parametrize("loc,expected", [
+    ("Paris, Île-de-France", "France"),
+    ("Lyon", "France"),
+    ("Brest - 29", "France"),
+    ("Brussels, Belgium", "Belgium"),
+    ("Amsterdam, Netherlands", "Netherlands"),
+    ("Berlin, Germany", "Germany"),
+    ("Remote - Germany", "Germany"),
+    ("Luxembourg", "Luxembourg"),
+    ("Dublin, Ireland", "Ireland"),
+    ("Madrid, Spain", "Other"),
+    ("", "Other"),
+])
+def test_detect_country(config, loc, expected):
+    assert match.detect_country(loc, config) == expected
 
 
 # --- detect_remote_from_text (post-enrichment remote confirmation) ---
@@ -350,7 +385,7 @@ def test_detect_remote_from_text_false_for_plain_description():
 @pytest.mark.parametrize("loc,tier", [
     ("Puteaux - 92", "idf"), ("92 - Puteaux", "idf"),
     ("Brest - 29", "france"), ("06 - Valbonne", "france"), ("Saint-Denis - 974", "france"),
-    ("Porto, Portugal", "outside"), ("München (81671)", "outside"),
+    ("Porto, Portugal", "outside"), ("München (81671)", "eu_onsite"),
 ])
 def test_a_french_departement_number_marks_a_location_as_french(config, loc, tier):
     assert match.geo_tier(loc, config) == tier

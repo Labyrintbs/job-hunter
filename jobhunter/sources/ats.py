@@ -40,12 +40,28 @@ FRANCE_HINTS = (
 )
 
 
+TARGET_COUNTRY_CODES = {"FR", "BE", "NL", "DE", "LU", "IE"}
+EU_TARGET_HINTS = FRANCE_HINTS + (
+    "belgium", "belgique", "belgië", "brussels", "bruxelles", "antwerp", "ghent", "leuven",
+    "netherlands", "nederland", "amsterdam", "eindhoven", "utrecht", "delft", "rotterdam", "the hague",
+    "germany", "deutschland", "berlin", "munich", "münchen", "hamburg", "frankfurt", "stuttgart",
+    "cologne", "köln", "düsseldorf", "dusseldorf",
+    "luxembourg",
+    "ireland", "dublin", "cork", "galway",
+)
+
+
 def _is_france(location: str, country: str = "") -> bool:
     location = location or ""
     country = country or ""
     if country.strip().upper() == "FR":
         return True
     return any(h in f"{location} {country}".lower() for h in FRANCE_HINTS)
+
+
+def _is_target_location(location: str, country: str = "") -> bool:
+    """True for France (and Remote - Europe) on global ATS boards."""
+    return _is_france(location, country)
 
 
 def _strip_html(raw: str) -> str:
@@ -60,7 +76,7 @@ def fetch_greenhouse(token: str, company: str, country_only: bool = True) -> lis
         resp.raise_for_status()
         for j in resp.json().get("jobs", []):
             location = (j.get("location") or {}).get("name", "")
-            if country_only and not _is_france(location):
+            if country_only and not _is_target_location(location):
                 fetch_diag.track("greenhouse", "non_france", detail=location, company=company)
                 continue
             jobs.append(Job(
@@ -86,7 +102,7 @@ def fetch_lever(token: str, company: str, country_only: bool = True) -> list[Job
         for p in resp.json():
             cats = p.get("categories") or {}
             location = cats.get("location", "") or ", ".join(cats.get("allLocations", []) or [])
-            if country_only and not _is_france(location, p.get("country", "")):
+            if country_only and not _is_target_location(location, p.get("country", "")):
                 fetch_diag.track("lever", "non_france", detail=location, company=company)
                 continue
             desc = " ".join(filter(None, [p.get("descriptionPlain"), p.get("additionalPlain")]))
@@ -112,7 +128,7 @@ def fetch_ashby(token: str, company: str, country_only: bool = True) -> list[Job
         for j in resp.json().get("jobs", []):
             location = j.get("location", "") or ""
             country = (((j.get("address") or {}).get("postalAddress") or {}).get("addressCountry", "")) or ""
-            if country_only and not _is_france(location, country):
+            if country_only and not _is_target_location(location, country):
                 fetch_diag.track("ashby", "non_france", detail=location, company=company)
                 continue
             jobs.append(Job(
@@ -152,7 +168,7 @@ def fetch_smartrecruiters(token: str, company: str, country_only: bool = True) -
             for p in content:
                 loc = p.get("location") or {}
                 location = ", ".join(filter(None, [loc.get("city"), loc.get("region"), loc.get("country")]))
-                if country_only and not _is_france(location, loc.get("country", "")):
+                if country_only and not _is_target_location(location, loc.get("country", "")):
                     fetch_diag.track("smartrecruiters", "non_france", detail=location, company=company)
                     continue
                 pid = p.get("id")
@@ -182,7 +198,7 @@ def fetch_recruitee(token: str, company: str, country_only: bool = True) -> list
         resp.raise_for_status()
         for o in resp.json().get("offers", []):
             location = ", ".join(filter(None, [o.get("city"), o.get("country")])) or o.get("location", "")
-            if country_only and not _is_france(location, o.get("country_code", "")):
+            if country_only and not _is_target_location(location, o.get("country_code", "")):
                 fetch_diag.track("recruitee", "non_france", detail=location, company=company)
                 continue
             jobs.append(Job(
@@ -207,7 +223,7 @@ def fetch_workable(token: str, company: str, country_only: bool = True) -> list[
         resp.raise_for_status()
         for j in resp.json().get("jobs", []):
             location = ", ".join(filter(None, [j.get("city"), j.get("country")])) or j.get("location", "")
-            if country_only and not _is_france(location, j.get("country", "")):
+            if country_only and not _is_target_location(location, j.get("country", "")):
                 fetch_diag.track("workable", "non_france", detail=location, company=company)
                 continue
             jobs.append(Job(
@@ -284,7 +300,7 @@ def fetch_personio(token: str, company: str, country_only: bool = True) -> list[
             offices = [pos.findtext("office", "") or ""]
             offices += [o.text or "" for o in pos.findall("additionalOffices/office")]
             location = ", ".join(filter(None, offices))
-            if country_only and not _is_france(location):
+            if country_only and not _is_target_location(location):
                 fetch_diag.track("personio", "non_france", detail=location, company=company)
                 continue
             desc = " ".join((d.findtext("value") or "") for d in pos.findall("jobDescriptions/jobDescription"))
@@ -317,7 +333,7 @@ def fetch_successfactors(token: str, company: str, country_only: bool = True) ->
         for item in root.findall(".//item"):
             title = (item.findtext("title") or "").strip()
             location = item.findtext("g:location", namespaces=_GOOGLE_NS) or title
-            if country_only and not _is_france(location):
+            if country_only and not _is_target_location(location):
                 fetch_diag.track("successfactors", "non_france", detail=location, company=company)
                 continue
             gid = item.findtext("g:id", namespaces=_GOOGLE_NS)
