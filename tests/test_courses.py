@@ -8,16 +8,13 @@ PR = "Pattern Recognition and Machine Learning for Image Understanding"
 
 
 def test_keeping_no_courses_removes_the_whole_bullet_in_every_master():
-    # Two-page masters carry Major Modules / Enseignements principaux; one-page masters omit it.
-    for path, lang in ((engine.BASE_CV, "en"), (engine.BASE_CV_FR, "fr")):
+    for path, lang in ((engine.BASE_CV, "en"), (engine.BASE_CV_FR, "fr"),
+                       (engine.BASE_CV_1PAGE, "en"), (engine.BASE_CV_1PAGE_FR, "fr")):
         doc = snippet_bank.parse(path, lang).document
         out = courses.apply(doc, "vision", keep=0)
         assert "Major Modules" not in out and "Enseignements principaux" not in out
         assert out.count("\\resumeItem{") == doc.count("\\resumeItem{") - 1
         assert courses.apply(doc, "vision", keep=2) != out                 # keeping some leaves the bullet
-    for path, lang in ((engine.BASE_CV_1PAGE, "en"), (engine.BASE_CV_1PAGE_FR, "fr")):
-        doc = snippet_bank.parse(path, lang).document
-        assert courses.apply(doc, "vision", keep=0) == doc
 
 
 def test_a_vision_job_keeps_the_image_courses():
