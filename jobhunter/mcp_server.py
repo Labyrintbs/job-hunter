@@ -466,8 +466,20 @@ def tool_mcp_health(limit: int = 20) -> dict[str, Any]:
 # MCP server wiring (Tools, Resources, Prompts)
 # ---------------------------------------------------------------------------
 
+_SERVER_INSTRUCTIONS = (
+    "Job Hunter tracks job applications, tailors LaTeX CVs, and fetches job boards locally.\n"
+    "1. Onboarding: if the user asks to set up Job Hunter or get_config('all') shows candidate_configured=False, "
+    "read jobhunter://config/candidate-example and jobhunter://templates/cv-example, save their profile & search config, "
+    "validate their converted LaTeX CV with save=False until ok=True before save=True, then run one small fetch_source.\n"
+    "2. Email sync: call find_applied_jobs first, update only clear matches via update_job_status, "
+    "and ask before updating ambiguous matches.\n"
+    "3. Local usage: once setup is done, call get_cli_guide('all') and share the local CLI commands "
+    "(jobhunter run / web dashboard / cron) so routine runs need no AI chat."
+)
+
+
 def create_server():
-    mcp = _MCPServer("job-hunter")
+    mcp = _MCPServer("job-hunter", instructions=_SERVER_INSTRUCTIONS)
 
     @mcp.tool()
     def get_config(section: str = "all") -> dict[str, Any]:

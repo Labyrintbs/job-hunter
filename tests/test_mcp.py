@@ -114,6 +114,10 @@ def test_mcp_server_protocol_lists_tools_resources_prompts_and_calls_tool(tmp_db
                                 company="Acme", location="Paris", url="http://x/p1"), 70, "r")
 
     server = M.create_server()
+    assert server.instructions
+    assert "candidate_configured=False" in server.instructions
+    assert "find_applied_jobs" in server.instructions
+    assert "get_cli_guide" in server.instructions
 
     async def _check():
         tools = await server.list_tools()

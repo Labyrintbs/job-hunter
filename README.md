@@ -169,6 +169,27 @@ $P -m jobhunter.cli list  --min-score 40
 $P -m jobhunter.cli web              # dashboard at http://127.0.0.1:8000
 ```
 
+## Connect via MCP
+Job Hunter ships a local `stdio` MCP server so you can onboard a new profile/CV,
+tweak search settings, or sync application emails from Claude Desktop, Cursor, or
+Antigravity. Install the optional extra (`pip install -e '.[mcp]'`), then add this
+to your MCP client config:
+
+```json
+{
+  "mcpServers": {
+    "job-hunter": {
+      "command": "/Users/<you>/opt/anaconda3/envs/jobhunter/bin/python",
+      "args": ["-m", "jobhunter.cli", "mcp"],
+      "cwd": "/path/to/job-hunter"
+    }
+  }
+}
+```
+
+Example starter message:
+> "Here is my CV — help me set up Job Hunter for ML Engineer roles in Paris and run a small test fetch."
+
 ## Daily automation (launchd, not cron)
 `jobhunter run` is the scheduled entrypoint: fetch everywhere, then LLM-judge the
 new promising jobs (capped per run). Despite the command name (`cron`, kept for
