@@ -1,13 +1,18 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = (
+    Path(os.environ["JOBHUNTER_HOME"]).resolve()
+    if os.environ.get("JOBHUNTER_HOME")
+    else Path(__file__).resolve().parent.parent
+)
 DATA_DIR = REPO_ROOT / "data"
 DB_PATH = DATA_DIR / "jobhunter.db"
 CONFIG_PATH = REPO_ROOT / "config" / "search.yaml"

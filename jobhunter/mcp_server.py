@@ -100,7 +100,10 @@ def tool_get_config(section: str = "all") -> dict[str, Any]:
     if sec not in valid:
         return {"ok": False, "error": f"unknown section {section!r}",
                 "hint": f"Use one of: {', '.join(sorted(valid))}"}
-    has_base_cv = any((REPO_ROOT / "templates").glob("cv_base_*.tex"))
+    has_base_cv = any(
+        p.name != "cv_base.example.tex"
+        for p in (REPO_ROOT / "templates").glob("cv_base*.tex")
+    )
     has_jobs = False
     if db.DB_PATH.exists():
         try:
