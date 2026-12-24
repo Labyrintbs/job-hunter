@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Correction · Prep{% endblock %}
+{% block content %}
+{% from "prep_macros.html" import choices, code_answer %}
+{% set other = "en" if lang == "fr" else "fr" %}
+{% set fr = lang == "fr" %}
+<div class="filters">
+  <a href="/prep">← Prep</a>
+  <b>{{ q["key"] }}</b>
+  <span class="pill">{{ q["topic"] }}</span>
+  {% if attempt["seen_before"] %}<span class="pill" title="Vous aviez déjà vu la réponse">déjà vue</span>{% endif %}
+  <span class="grow"></span>
+  <a class="pill" href="/prep/attempt/{{ attempt['id'] }}?lang={{ other }}">Langue : {{ lang|upper }} → {{ other|upper }}</a>
+</div>
+
+<div style="border:1px solid var(--line); border-radius:10px; padding:16px 18px; background:var(--panel); max-width:860px">
+  {% if q["kind"] in ("mcq", "code") %}
+    <div style="font-weight:700; color:{{ 'var(--ok-fg)' if attempt['correct'] else 'var(--danger)' }}">
+      {{ ("Correct" if fr else "Correct") if attempt["correct"] else ("Faux" if fr else "Wrong") }}
+    </div>
+  {% endif %}
+
+  <div style="white-space:pre-wrap; margin-top:8px">{{ q["prompt_" ~ lang] }}</div>
+
+  {% if q["kind"] == "mcq" %}
+  {{ choices(q, attempt, order, lang) }}
+  {% elif q["kind"] == "code" %}
+  {{ code_answer(q, attempt, lang) }}
+  {% else %}
+  <div class="muted" style="font-size:12px; margin-top:12px">{{ "Votre réponse" if fr else "Your answer" }}</div>
+  <div style="white-space:pre-wrap; padding:8px 10px; border-left:3px solid var(--line)">{{ attempt["answer_text"] or ("(vide)" if fr else "(empty)") }}</div>
+  <div class="muted" style="font-size:12px; margin-top:12px">{{ "Réponse modèle" if fr else "Model answer" }}</div>
+  <div style="white-space:pre-wrap; padding:8px 10px; border-left:3px solid var(--ok-border)">{{ q["model_answer_" ~ lang] }}</div>
+  {% endif %}
+
+  {% if q["explain_" ~ lang] %}<div class="muted" style="margin:10px 0; white-space:pre-wrap">{{ q["explain_" ~ lang] }}</div>{% endif %}
+
+  {% if study %}
+  <div style="margin:12px 0; padding:10px 12px; border:1px solid var(--ok-border); border-radius:8px">
+    <b>{{ "À retenir" if fr else "Key points" }}</b>
+    <div style="white-space:pre-wrap">{{ study["takeaways"] }}</div>
+    <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">{{ "Explication détaillée" if fr else "Detailed explanation" }}</summary>
+      <div style="white-space:pre-wrap; margin-top:6px">{{ study["explanation"] }}</div>
+      {% if study["qa"] %}<div style="white-space:pre-wrap; margin-top:8px">{{ study["qa"] }}</div>{% endif %}
+      {% if study["terms"] %}<div style="margin-top:8px" class="muted">
+        {% for t in study["terms"] %}<div><b>{{ t["fr"] }}</b> = {{ t["en"] }}{% if t["definition"] %} — {{ t["definition"] }}{% endif %}</div>{% endfor %}
+      </div>{% endif %}
+    </details>
+  </div>
+  {% endif %}
+
+  {% for n in notes %}
+    <div style="margin-top:6px; font-size:13px"><span class="pill">{{ n["status"] }}</span> {{ n["note"] }}</div>
+  {% endfor %}
+
+  <form method="post" action="/prep/attempt/{{ attempt['id'] }}/judge" style="margin-top:14px; border-top:1px solid var(--line); padding-top:12px">
+    <input type="hidden" name="lang" value="{{ lang }}">
+    {% if q["kind"] == "short" %}
+    <div style="margin-bottom:10px">
+      <span class="muted">{{ "Votre réponse était :" if fr else "Your answer was:" }}</span>
+      {% for g, gfr, gen in [("right", "juste", "right"), ("partial", "partielle", "partial"), ("wrong", "fausse", "wrong")] %}
+        <label style="margin-left:12px"><input type="radio" name="grade" value="{{ g }}" required {% if attempt["grade"] == g %}checked{% endif %}> {{ gfr if fr else gen }}</label>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-start">
+      <select name="status" title="{{ 'Votre avis sur la question' if fr else 'Your view of the question' }}">
+        {% for s in statuses %}<option value="{{ s }}" {% if s == q["review_status"] %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+      <textarea name="note" rows="1" placeholder="{{ 'Commentaire (par ex. besoin de plus de pratique)' if fr else 'Comment (for example needs more practice)' }}"
+                style="flex:1; min-width:240px; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit"></textarea>
+      <button type="submit">{{ "Suivant →" if fr else "Next →" }}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

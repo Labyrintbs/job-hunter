@@ -1,0 +1,25 @@
+{# A code answer after grading: your code, the grader's message, the reference solution. #}
+{% macro code_answer(q, attempt, lang) %}
+{% set fr = lang == "fr" %}
+<div class="muted" style="font-size:12px; margin-top:12px">{{ "Votre code" if fr else "Your code" }}</div>
+<pre style="white-space:pre-wrap; margin:4px 0; padding:8px 10px; border-left:3px solid var(--line); background:var(--bg); font-size:13px">{{ attempt["answer_text"] or ("(vide)" if fr else "(empty)") }}</pre>
+<div class="muted" style="font-size:12px; margin-top:10px">{{ "Résultat de la correction" if fr else "Grading result" }}</div>
+<pre style="white-space:pre-wrap; margin:4px 0; padding:8px 10px; border-left:3px solid {{ 'var(--ok-border)' if attempt['correct'] else 'var(--danger)' }}; background:var(--bg); font-size:13px">{{ attempt["output"] }}</pre>
+<div class="muted" style="font-size:12px; margin-top:10px">{{ "Solution de référence" if fr else "Reference solution" }}</div>
+<pre style="white-space:pre-wrap; margin:4px 0; padding:8px 10px; border-left:3px solid var(--ok-border); background:var(--bg); font-size:13px">{{ q["code_spec"]["solution"] }}</pre>
+{% endmacro %}
+
+{# The choices of a multiple-choice question after an answer: what you ticked, what was right. #}
+{% macro choices(q, attempt, order, lang) %}
+<ul style="list-style:none; padding:0; margin:12px 0">
+  {% for i in order %}
+    {% set right = i in q["answers"] %}{% set mine = i in attempt["given"] %}
+    <li style="padding:4px 0; {% if right %}color:var(--ok-fg); font-weight:600{% elif mine %}color:var(--danger){% endif %}">
+      {{ "☑" if mine else "☐" }} {{ q["choices"][i][lang] }}{% if right %} ✓{% elif mine %} ✗{% endif %}
+    </li>
+  {% endfor %}
+  <li style="padding:4px 0; {% if not q['answers'] %}color:var(--ok-fg); font-weight:600{% elif attempt['none_chosen'] %}color:var(--danger){% endif %}">
+    {{ "☑" if attempt["none_chosen"] else "☐" }} {{ "Aucune de ces réponses n'est correcte" if lang == "fr" else "None of these answers is correct" }}{% if not q["answers"] %} ✓{% elif attempt["none_chosen"] %} ✗{% endif %}
+  </li>
+</ul>
+{% endmacro %}

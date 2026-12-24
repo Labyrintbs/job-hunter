@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Corrections · Prep{% endblock %}
+{% block content %}
+{% from "prep_macros.html" import choices, code_answer %}
+{% set other = "en" if lang == "fr" else "fr" %}
+{% set fr = lang == "fr" %}
+<div class="filters">
+  <a href="/prep">← Prep</a>
+  <b>{{ title }}</b>
+  <span class="pill">{{ progress }}</span>
+  {% if session and session["done"] < session["queue"]|length %}<a class="pill on" href="/prep/session/{{ session['id'] }}">Reprendre la session</a>{% endif %}
+  <span class="grow"></span>
+  <select onchange="location='?lang={{ lang }}&topic='+this.value" title="Filtrer par thème">
+    <option value="">tous les thèmes</option>
+    {% for t in topics %}<option value="{{ t }}" {% if t == topic %}selected{% endif %}>{{ t }}</option>{% endfor %}
+  </select>
+  <a class="pill" href="?lang={{ other }}&topic={{ topic }}">Langue : {{ lang|upper }} → {{ other|upper }}</a>
+</div>
+<p class="muted" style="max-width:860px">Le statut s'enregistre dès que vous le changez. Écrivez un commentaire (par exemple « besoin de plus de pratique ») puis cliquez sur Enregistrer.</p>
+
+{% for c in cards %}
+{% set a = c["attempt"] %}{% set q = c["q"] %}
+<div id="a{{ a['id'] }}" style="border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:14px 0; background:var(--panel); max-width:860px">
+  <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap">
+    <b>{{ q["key"] }}</b>
+    <span class="pill">{{ q["topic"] }}</span>
+    {% if a["seen_before"] %}<span class="pill" title="Vous aviez déjà vu la réponse">déjà vue</span>{% endif %}
+    {% if not session %}<span class="pill" title="Session de cette réponse">session {{ a["session_id"] }}</span>{% endif %}
+    <span class="pill">{{ {"sure": "sûr", "unsure": "pas sûr", "guess": "au hasard"}[a["confidence"]] }}</span>
+    <span class="pill">{{ a["seconds"]|round|int }} s</span>
+    <span class="grow"></span>
+    {% if q["kind"] in ("mcq", "code") %}
+      <b style="color:{{ 'var(--ok-fg)' if a['correct'] else 'var(--danger)' }}">{{ "Correct" if a["correct"] else ("Faux" if fr else "Wrong") }}</b>
+    {% elif a["grade"] %}
+      <b>{{ a["grade"] }}</b>
+    {% else %}
+      <b class="muted">{{ "à noter" if fr else "to grade" }}</b>
+    {% endif %}
+  </div>
+
+  <div style="white-space:pre-wrap">{{ q["prompt_" ~ lang] }}</div>
+
+  {% if q["kind"] == "mcq" %}
+    {{ choices(q, a, c["order"], lang) }}
+  {% elif q["kind"] == "code" %}
+    {{ code_answer(q, a, lang) }}
+  {% else %}
+    <div class="muted" style="font-size:12px; margin-top:12px">{{ "Votre réponse" if fr else "Your answer" }}</div>
+    <div style="white-space:pre-wrap; padding:8px 10px; border-left:3px solid var(--line)">{{ a["answer_text"] or ("(vide)" if fr else "(empty)") }}</div>
+    <div class="muted" style="font-size:12px; margin-top:12px">{{ "Réponse modèle" if fr else "Model answer" }}</div>
+    <div style="white-space:pre-wrap; padding:8px 10px; border-left:3px solid var(--ok-border)">{{ q["model_answer_" ~ lang] }}</div>
+  {% endif %}
+
+  {% if q["explain_" ~ lang] %}<div class="muted" style="margin:10px 0; white-space:pre-wrap">{{ q["explain_" ~ lang] }}</div>{% endif %}
+
+  {% if a["comment"] %}
+    <div style="margin:8px 0; padding:8px 10px; border:1px dashed var(--accent); border-radius:6px">
+      <span class="muted" style="font-size:12px">{{ "Votre commentaire pendant l'examen" if fr else "Your comment during the exam" }}</span>
+      <div style="white-space:pre-wrap">{{ a["comment"] }}</div>
+    </div>
+  {% endif %}
+
+  {% if c["study"] %}
+  <details style="margin:8px 0"><summary style="cursor:pointer; color:var(--ok-fg)">{{ "Notes enregistrées (à retenir)" if fr else "Saved notes (key points)" }}</summary>
+    <div style="white-space:pre-wrap; margin-top:6px">{{ c["study"]["takeaways"] }}</div>
+  </details>
+  {% endif %}
+
+  {% for n in c["notes"] %}
+    <div style="margin-top:6px; font-size:13px"><span class="pill">{{ n["status"] }}</span> {{ n["note"] }}</div>
+  {% endfor %}
+
+  <form method="post" action="/prep/attempt/{{ a['id'] }}/judge" style="margin-top:12px; border-top:1px solid var(--line); padding-top:10px">
+    <input type="hidden" name="lang" value="{{ lang }}">
+    <input type="hidden" name="back" value="{{ request.url.path }}?lang={{ lang }}&topic={{ topic }}">
+    {% if q["kind"] == "short" %}
+    <div style="margin-bottom:8px">
+      <span class="muted">{{ "Votre réponse était :" if fr else "Your answer was:" }}</span>
+      {% for g, gfr in [("right", "juste"), ("partial", "partielle"), ("wrong", "fausse")] %}
+        <label style="margin-left:12px"><input type="radio" name="grade" value="{{ g }}" {% if a["grade"] == g %}checked{% endif %}> {{ gfr if fr else g }}</label>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-start">
+      <select name="status" onchange="this.form.requestSubmit()" title="{{ 'Votre avis sur la question' if fr else 'Your view of the question' }}">
+        {% for s in statuses %}<option value="{{ s }}" {% if s == q["review_status"] %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+      <textarea name="note" rows="1" placeholder="{{ 'Commentaire (par ex. besoin de plus de pratique)' if fr else 'Comment (for example needs more practice)' }}"
+                style="flex:1; min-width:240px; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit"></textarea>
+      <button type="submit">{{ "Enregistrer" if fr else "Save" }}</button>
+    </div>
+  </form>
+</div>
+{% else %}
+  <p class="muted">Aucune réponse dans cette session pour le moment.</p>
+{% endfor %}
+{% endblock %}

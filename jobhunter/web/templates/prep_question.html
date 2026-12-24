@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Question · Prep{% endblock %}
+{% block content %}
+{% set other = "en" if lang == "fr" else "fr" %}
+<div class="filters">
+  <a href="/prep">← Prep</a>
+  <b>Question {{ session["done"] + 1 }} / {{ session["queue"]|length }}</b>
+  <span class="pill">{{ {"exam": "examen", "new": "nouvelles", "revise": "révision"}[session["mode"]] }}{% if session["topic"] %} · {{ session["topic"] }}{% endif %}</span>
+  <span class="grow"></span>
+  <a class="pill" href="/prep/session/{{ session['id'] }}?lang={{ other }}">Langue : {{ lang|upper }} → {{ other|upper }}</a>
+</div>
+
+<form method="post" action="/prep/session/{{ session['id'] }}/answer"
+      style="border:1px solid var(--line); border-radius:10px; padding:16px 18px; background:var(--panel); max-width:860px">
+  <input type="hidden" name="question_id" value="{{ q['id'] }}">
+  <input type="hidden" name="lang" value="{{ lang }}">
+  <input type="hidden" name="t0" value="{{ t0 }}">
+
+  {% if err %}<div style="color:var(--danger); margin-bottom:10px">
+    {{ "Choisissez au moins une réponse (ou « aucune »), sans mélanger les deux, et indiquez votre confiance." if lang == "fr" else "Pick at least one answer (or \"none\"), not both, and say how sure you are." }}
+  </div>{% endif %}
+
+  <div class="muted" style="font-size:12px; margin-bottom:6px">{{ q["topic"] }}</div>
+  <div style="white-space:pre-wrap; font-size:15px">{{ q["prompt_" ~ lang] }}</div>
+
+  {% if q["kind"] == "mcq" %}
+  <div class="muted" style="margin:12px 0 6px">{{ "Cochez toutes les bonnes réponses (il peut y en avoir une, plusieurs ou aucune)." if lang == "fr" else "Tick every correct answer (there may be one, several or none)." }}</div>
+  {% for i in order %}
+    <label style="display:block; padding:5px 0"><input type="checkbox" name="choices" value="{{ i }}"> {{ q["choices"][i][lang] }}</label>
+  {% endfor %}
+  <label style="display:block; padding:5px 0; color:var(--muted)"><input type="checkbox" name="none" value="1"> {{ "Aucune de ces réponses n'est correcte" if lang == "fr" else "None of these answers is correct" }}</label>
+  {% elif q["kind"] == "code" %}
+  {% set spec = q["code_spec"] %}
+  {% if spec["language"] == "sql" %}
+  <details style="margin-top:12px" open><summary class="muted" style="cursor:pointer">{{ "Tables et données de départ" if lang == "fr" else "Starting tables and data" }}</summary>
+    <pre style="white-space:pre-wrap; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:8px; font-size:12px">{{ spec["setup"] }}</pre>
+  </details>
+  {% endif %}
+  <textarea id="code" name="text" rows="10" spellcheck="false"
+            placeholder="{{ ('Écrivez votre requête SQL ici' if spec['language'] == 'sql' else 'Écrivez votre code Python ici') if lang == 'fr' else ('Write your SQL query here' if spec['language'] == 'sql' else 'Write your Python code here') }}"
+            style="width:100%; margin-top:12px; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:8px; font:13px/1.5 ui-monospace, Menlo, monospace">{% if spec["language"] == "python" %}{{ spec["starter"] }}{% endif %}</textarea>
+  <div style="margin-top:8px">
+    <button type="button" class="ghost" onclick="runCode()">{{ "Exécuter" if lang == "fr" else "Run" }}</button>
+    <span class="muted" style="font-size:12px">{{ "montre ce que fait votre code, sans dire si c'est juste" if lang == "fr" else "shows what your code does, without saying whether it is right" }}</span>
+  </div>
+  <pre id="out" style="white-space:pre-wrap; margin:8px 0 0; padding:8px; background:var(--bg); border:1px solid var(--line); border-radius:6px; font-size:12px; display:none"></pre>
+  <script>
+    async function runCode() {
+      const fd = new FormData();
+      fd.append("question_id", "{{ q['id'] }}");
+      fd.append("code", document.getElementById("code").value);
+      const out = document.getElementById("out");
+      out.style.display = "block"; out.textContent = "…";
+      try { const r = await fetch("/prep/code/run", {method: "POST", body: fd}); out.textContent = (await r.json()).text; }
+      catch (e) { out.textContent = "erreur : " + e; }
+    }
+  </script>
+  {% else %}
+  <textarea name="text" rows="6" placeholder="{{ 'Votre réponse (vous pouvez laisser vide si vous ne savez pas)' if lang == 'fr' else 'Your answer (leave empty if you do not know)' }}"
+            style="width:100%; margin-top:12px; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:8px; font:inherit"></textarea>
+  {% endif %}
+
+  <div style="margin-top:14px">
+    <span class="muted">{{ "Confiance :" if lang == "fr" else "Confidence:" }}</span>
+    {% for c, fr, en in [("sure", "sûr", "sure"), ("unsure", "pas sûr", "not sure"), ("guess", "au hasard", "guess")] %}
+      <label style="margin-left:12px"><input type="radio" name="confidence" value="{{ c }}" required> {{ fr if lang == "fr" else en }}</label>
+    {% endfor %}
+  </div>
+  <textarea name="comment" rows="2" placeholder="{{ 'Commentaire pour Claude (optionnel) : un doute, un terme inconnu, pourquoi vous hésitez...' if lang == 'fr' else 'Comment for Claude (optional): a doubt, an unknown term, why you hesitate...' }}"
+            style="width:100%; margin-top:14px; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:8px; font:inherit"></textarea>
+  <div style="margin-top:14px"><button type="submit">{{ "Valider" if lang == "fr" else "Submit" }}</button></div>
+</form>
+{% endblock %}

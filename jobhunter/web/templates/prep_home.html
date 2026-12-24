@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Prep · Job Hunter{% endblock %}
+{% block content %}
+<h3>Interview preparation</h3>
+{% if empty %}<p style="color:var(--warn)">Rien à pratiquer dans ce mode pour le moment.</p>{% endif %}
+
+{% if sessions %}
+<div style="border:1px solid var(--accent); border-radius:10px; padding:12px 16px; margin:12px 0; background:var(--panel)">
+  <b>Mes sessions</b>
+  {% for s in sessions %}
+    <div style="margin-top:6px">
+      Session {{ s["id"] }}
+      · {{ {"exam": "examen", "new": "nouvelles", "revise": "révision"}[s["mode"]] }}{% if s["topic"] %} · {{ s["topic"] }}{% endif %}
+      · <span class="score">{{ s["done"] }} / {{ s["total"] }}</span> répondues
+      · {% if not s["finished"] %}<a href="/prep/session/{{ s['id'] }}">Reprendre</a> ·{% endif %}
+      <a href="/prep/session/{{ s['id'] }}/correction">Voir toutes les corrections</a>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<table>
+  <thead><tr><th>Project</th><th>Company</th><th>Stage</th><th>Notes</th></tr></thead>
+  <tbody>
+  {% for p in projects %}
+    <tr>
+      <td><b>{{ p["name"] }}</b></td>
+      <td>{{ p["company"] }}</td>
+      <td><span class="pill on">{{ p["stage"] }}</span></td>
+      <td class="reasons" style="white-space:pre-wrap">{{ p["notes"] }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="4" class="muted">No project yet. Run <code>jobhunter prep import</code>.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h3 style="margin-top:28px">Question datasets</h3>
+<table>
+  <thead><tr><th>Dataset</th><th>Project</th><th>Questions</th><th>Review</th><th>Practice</th></tr></thead>
+  <tbody>
+  {% for d in datasets %}
+    <tr>
+      <td><a href="/prep/dataset/{{ d['id'] }}"><b>{{ d["title"] or d["name"] }}</b></a> · <a href="/prep/list/{{ d['id'] }}">liste</a>
+        {% if d["answered_topics"] %}
+        <div style="font-size:12px; margin-top:4px">Corrections par thème :
+          <a href="/prep/dataset/{{ d['id'] }}/corrections">tous</a>
+          {% for t in d["answered_topics"] %} · <a href="/prep/dataset/{{ d['id'] }}/corrections?topic={{ t }}">{{ t }}</a>{% endfor %}
+        </div>
+        {% endif %}
+        <div class="muted" style="font-size:12px">{{ d["description"] }}</div></td>
+      <td>{{ d["project_name"] or "shared" }}</td>
+      <td class="score">{{ d["total"] }}</td>
+      <td>
+        {% for s, n in d["counts"].items() if n %}
+          <a class="pill" href="/prep/dataset/{{ d['id'] }}?status={{ s }}">{{ s }} · {{ n }}</a>
+        {% endfor %}
+      </td>
+      <td>
+        <form method="post" action="/prep/session/start" style="display:flex; gap:6px; margin:0; flex-wrap:wrap">
+          <input type="hidden" name="dataset_id" value="{{ d['id'] }}">
+          <select name="topic" title="Thème de l'examen">
+            <option value="">tous les thèmes</option>
+            {% for t in d["topics"] %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+          </select>
+          <button name="mode" value="exam" type="submit" title="Aucune correction avant la fin : vous répondez, puis vous en discutez avec Claude">Examen</button>
+          <button class="ghost" name="mode" value="exam-rest" type="submit" title="Examen sur les questions du thème que vous n'avez pas encore répondues en examen">Continuer le thème</button>
+          <button class="ghost" name="mode" value="new" type="submit" title="Questions jamais répondues, correction après chaque réponse">Nouvelles · {{ d["progress"]["new"] }}</button>
+          <button class="ghost" name="mode" value="revise" type="submit" title="Ratées, devinées ou à pratiquer">Réviser · {{ d["progress"]["revise"] }}</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ dataset["title"] or dataset["name"] }} · Prep{% endblock %}
+{% block content %}
+{% set other = "en" if lang == "fr" else "fr" %}
+<div class="filters">
+  <a href="/prep">← Prep</a>
+  <b>{{ dataset["title"] or dataset["name"] }}</b>
+  <span class="pill">{{ questions|length }} shown</span>
+  <span class="grow"></span>
+  <a class="pill" href="?lang={{ other }}&status={{ status }}&topic={{ topic }}">Language: {{ lang|upper }} → {{ other|upper }}</a>
+  <select onchange="location='?lang={{ lang }}&topic={{ topic }}&status='+this.value">
+    <option value="">all statuses</option>
+    {% for s in statuses %}<option value="{{ s }}" {% if s == status %}selected{% endif %}>{{ s }}</option>{% endfor %}
+  </select>
+  <select onchange="location='?lang={{ lang }}&status={{ status }}&topic='+this.value">
+    <option value="">all topics</option>
+    {% for t in topics %}<option value="{{ t }}" {% if t == topic %}selected{% endif %}>{{ t }}</option>{% endfor %}
+  </select>
+</div>
+
+{% for q in questions %}
+<div id="q{{ q['id'] }}" style="border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:14px 0; background:var(--panel); max-width:860px">
+  <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px">
+    <b>{{ q["key"] }}</b>
+    <span class="pill">{{ q["topic"] }}</span>
+    <span class="pill">{{ q["kind"] }}</span>
+    {% if q["kind"] == "mcq" and q["answers"]|length > 1 %}<span class="pill on">plusieurs bonnes réponses</span>{% endif %}
+    {% if q["kind"] == "mcq" and not q["answers"] %}<span class="pill on">aucune bonne réponse</span>{% endif %}
+    <span class="pill" title="difficulty">{{ "★" * q["difficulty"] }}</span>
+    <span class="grow"></span>
+    <span class="pill {% if q['review_status'] == 'ok' %}on{% endif %}">{{ q["review_status"] }}</span>
+  </div>
+
+  <div style="white-space:pre-wrap">{{ q["prompt_" ~ lang] }}</div>
+
+  {% if q["kind"] == "mcq" %}
+  <ol type="A" style="margin:10px 0 6px; padding-left:22px">
+    {% for c in q["choices"] %}
+      <li {% if loop.index0 in q["answers"] %}style="color:var(--ok-fg); font-weight:600"{% endif %}>
+        {{ c[lang] }}{% if loop.index0 in q["answers"] %} ✓{% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+  {% if not q["answers"] %}<div style="color:var(--ok-fg); font-weight:600; margin-bottom:6px">✓ Aucune de ces réponses n'est correcte</div>{% endif %}
+  {% elif q["kind"] == "code" %}
+  {% if q["code_spec"]["language"] == "sql" %}
+  <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Données de départ</summary>
+    <pre style="white-space:pre-wrap; font-size:12px">{{ q["code_spec"]["setup"] }}</pre></details>
+  {% endif %}
+  <div style="margin:10px 0 6px; padding:8px 10px; border-left:3px solid var(--ok-border)">
+    <div class="muted" style="font-size:12px">Solution de référence ({{ q["code_spec"]["language"] }})</div>
+    <pre style="white-space:pre-wrap; margin:4px 0">{{ q["code_spec"]["solution"] }}</pre>
+  </div>
+  {% else %}
+  <div style="margin:10px 0 6px; padding:8px 10px; border-left:3px solid var(--ok-border)">
+    <div class="muted" style="font-size:12px">Model answer</div>
+    <div style="white-space:pre-wrap">{{ q["model_answer_" ~ lang] }}</div>
+  </div>
+  {% endif %}
+
+  {% if q["explain_" ~ lang] %}<div class="muted" style="margin:6px 0">{{ q["explain_" ~ lang] }}</div>{% endif %}
+  <div class="muted" style="font-size:12px">origin: {{ q["origin"] }}{% if q["source_url"] %} · topic from <a href="{{ q['source_url'] }}" target="_blank" rel="noopener">{{ q["source_url"].split("github.com/")[-1] }}</a>{% endif %}</div>
+
+  {% for n in q["notes"] %}
+    <div style="margin-top:8px; font-size:13px"><span class="pill">{{ n["status"] }}</span> {{ n["note"] }}
+      <span class="muted" style="font-size:11px">{{ n["created_at"] }}</span></div>
+  {% endfor %}
+
+  <form method="post" action="/prep/question/{{ q['id'] }}/review" style="display:flex; gap:8px; margin-top:10px; align-items:flex-start; flex-wrap:wrap">
+    <input type="hidden" name="dataset_id" value="{{ dataset['id'] }}">
+    <input type="hidden" name="lang" value="{{ lang }}">
+    <select name="status" onchange="this.form.requestSubmit()" title="Saves as soon as you change it">
+      {% for s in statuses %}<option value="{{ s }}" {% if s == q["review_status"] %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+    <textarea name="note" rows="1" placeholder="Comment (optional)" style="flex:1; min-width:240px; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit"></textarea>
+    <button type="submit">Save</button>
+  </form>
+</div>
+{% else %}
+  <p class="muted">No question matches this filter.</p>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,463 @@
+# Questions where you write code, graded by running it (see prep/code_runner.py).
+# SQL: your query is run on the `setup` data and its rows are compared with the reference
+# `solution` (column names and, unless `ordered`, row order do not matter).
+# Python: your function is called by each test `call` and compared with `expected`.
+project:
+  name: Galadrim - AI Engineer
+  company: Galadrim
+
+dataset:
+  name: galadrim-code-v1
+  title: Galadrim, écrire du code
+  description: >-
+    Exercices pour écrire des requêtes SQL et des fonctions Python, corrigés automatiquement
+    en les exécutant. Mêmes tables emp et dept que la fiche SQL.
+
+questions:
+  # ---------------------------------------------------------------- SQL
+  - key: sql-01
+    topic: code-sql
+    kind: code
+    difficulty: 1
+    prompt:
+      fr: "Écrivez une requête qui renvoie les noms (colonne nom) des employés du département IT."
+      en: "Write a query that returns the names (column nom) of the employees of the IT department."
+    code:
+      language: sql
+      setup: &emp_setup |
+        CREATE TABLE dept (id INTEGER PRIMARY KEY, name TEXT);
+        CREATE TABLE emp (id INTEGER PRIMARY KEY, nom TEXT, dept_id INTEGER REFERENCES dept(id), salaire INTEGER);
+        INSERT INTO dept VALUES (1, 'Ventes'), (2, 'RH'), (3, 'IT'), (4, 'Juridique');
+        INSERT INTO emp VALUES (1, 'Alice', 1, 3000), (2, 'Bob', 1, 2500), (3, 'Chloé', 2, 2800),
+          (4, 'David', NULL, 2200), (5, 'Emma', 3, 4000), (6, 'Farid', 3, 3500), (7, 'Gina', 1, 2700);
+      solution: |
+        SELECT e.nom
+        FROM emp e
+        JOIN dept d ON d.id = e.dept_id
+        WHERE d.name = 'IT'
+    explain:
+      fr: "Le nom du département est dans dept, le nom de l'employé dans emp : il faut une jointure sur e.dept_id = d.id, puis filtrer avec WHERE sur le nom du département."
+      en: "The department name is in dept and the employee name in emp: join on e.dept_id = d.id, then filter with WHERE on the department name."
+
+  - key: sql-02
+    topic: code-sql
+    kind: code
+    difficulty: 2
+    prompt:
+      fr: "Écrivez une requête qui renvoie, pour chaque département (nom du département, nombre d'employés), le nombre d'employés, y compris 0 pour un département sans employé."
+      en: "Write a query that returns, for each department (department name, number of employees), the number of employees, including 0 for a department with no employee."
+    code:
+      language: sql
+      setup: *emp_setup
+      solution: |
+        SELECT d.name, COUNT(e.id) AS n
+        FROM dept d
+        LEFT JOIN emp e ON e.dept_id = d.id
+        GROUP BY d.id, d.name
+    explain:
+      fr: "Il faut garder Juridique, qui n'a aucun employé : LEFT JOIN en partant de dept. COUNT(e.id) ignore les NULL et donne donc 0 pour Juridique, alors que COUNT(*) donnerait 1."
+      en: "You must keep Juridique, which has no employee: LEFT JOIN starting from dept. COUNT(e.id) ignores NULL and gives 0 for Juridique, whereas COUNT(*) would give 1."
+
+  - key: sql-03
+    topic: code-sql
+    kind: code
+    difficulty: 3
+    prompt:
+      fr: "Écrivez une requête qui renvoie les noms (colonne nom) des employés dont le salaire est supérieur à la moyenne des salaires de leur département. Les employés sans département sont exclus."
+      en: "Write a query that returns the names (column nom) of the employees whose salary is above the average salary of their department. Employees with no department are excluded."
+    code:
+      language: sql
+      setup: *emp_setup
+      solution: |
+        SELECT e.nom
+        FROM emp e
+        WHERE e.salaire > (SELECT AVG(salaire) FROM emp WHERE dept_id = e.dept_id)
+    explain:
+      fr: "Une sous-requête corrélée calcule la moyenne du département de chaque employé. Pour David (dept_id NULL), la comparaison avec NULL n'est jamais vraie, donc il est exclu. On peut aussi utiliser AVG(salaire) OVER (PARTITION BY dept_id) dans une requête englobante."
+      en: "A correlated subquery computes the average of each employee's department. For David (dept_id NULL) the comparison with NULL is never true, so he is excluded. You can also use AVG(salaire) OVER (PARTITION BY dept_id) in an enclosing query."
+
+  - key: sql-04
+    topic: code-sql
+    kind: code
+    difficulty: 2
+    prompt:
+      fr: "Écrivez une requête qui renvoie, pour chaque département (colonnes dept_id, total), le salaire total, en ne gardant que les départements dont le total dépasse 5000."
+      en: "Write a query that returns, for each department (columns dept_id, total), the total salary, keeping only the departments whose total is above 5000."
+    code:
+      language: sql
+      setup: *emp_setup
+      solution: |
+        SELECT dept_id, SUM(salaire) AS total
+        FROM emp
+        GROUP BY dept_id
+        HAVING SUM(salaire) > 5000
+    explain:
+      fr: "Le filtre porte sur un total calculé par groupe : c'est HAVING, pas WHERE (WHERE s'exécute avant le regroupement et n'accepte pas d'agrégat)."
+      en: "The filter applies to a total computed per group: that is HAVING, not WHERE (WHERE runs before grouping and does not accept an aggregate)."
+
+  - key: sql-05
+    topic: code-sql
+    kind: code
+    difficulty: 3
+    prompt:
+      fr: "Écrivez une requête qui renvoie, pour chaque département qui a des employés (nom du département, nom de l'employé), l'employé le mieux payé."
+      en: "Write a query that returns, for each department that has employees (department name, employee name), the best-paid employee."
+    code:
+      language: sql
+      setup: *emp_setup
+      solution: |
+        WITH r AS (
+          SELECT d.name AS dept, e.nom,
+                 ROW_NUMBER() OVER (PARTITION BY d.id ORDER BY e.salaire DESC) AS rang
+          FROM emp e
+          JOIN dept d ON d.id = e.dept_id
+        )
+        SELECT dept, nom FROM r WHERE rang = 1
+    explain:
+      fr: "ROW_NUMBER() OVER (PARTITION BY département ORDER BY salaire DESC) donne le rang 1 au mieux payé de chaque département. Comme WHERE s'exécute avant SELECT, on met ce calcul dans un WITH et on filtre rang = 1 dans la requête englobante."
+      en: "ROW_NUMBER() OVER (PARTITION BY department ORDER BY salary DESC) gives rank 1 to the best-paid employee of each department. Since WHERE runs before SELECT, put this calculation in a WITH and filter rang = 1 in the enclosing query."
+
+  - key: sql-06
+    topic: code-sql
+    kind: code
+    difficulty: 1
+    prompt:
+      fr: "Écrivez une requête qui renvoie le nom et le salaire (colonnes nom, salaire) de tous les employés, du mieux payé au moins bien payé."
+      en: "Write a query that returns the name and salary (columns nom, salaire) of all employees, from best paid to least paid."
+    code:
+      language: sql
+      setup: *emp_setup
+      ordered: true
+      solution: |
+        SELECT nom, salaire
+        FROM emp
+        ORDER BY salaire DESC
+    explain:
+      fr: "ORDER BY salaire DESC trie du plus grand au plus petit. Ici l'ordre des lignes est vérifié."
+      en: "ORDER BY salaire DESC sorts from largest to smallest. Here the row order is checked."
+
+  # ---------------------------------------------------------------- SQL, bases (un nouveau concept à la fois)
+  - key: sqlb-01
+    topic: code-sql-bases
+    kind: code
+    difficulty: 1
+    prompt:
+      fr: "Écrivez une requête qui renvoie le salaire moyen de tous les employés (une seule ligne, une seule colonne)."
+      en: "Write a query that returns the average salary of all employees (one row, one column)."
+    code:
+      language: sql
+      setup: *emp_setup
+      solution: |
+        SELECT AVG(salaire) FROM emp
+    explain:
+      fr: "AVG est une fonction d'agrégation : elle résume toutes les lignes en une seule valeur."
+      en: "AVG is an aggregate function: it summarizes all rows into a single value."
+
+  - key: sqlb-02
+    topic: code-sql-bases
+    kind: code
+    difficulty: 2
+    prompt:
+      fr: "Écrivez une requête qui renvoie, pour chaque département qui a des employés (nom du département, salaire moyen), le salaire moyen."
+      en: "Write a query that returns, for each department that has employees (department name, average salary), the average salary."
+    code:
+      language: sql
+      setup: *emp_setup
+      solution: |
+        SELECT d.name, AVG(e.salaire)
+        FROM emp e
+        JOIN dept d ON e.dept_id = d.id
+        GROUP BY d.name
+    explain:
+      fr: "JOIN relie chaque employé à son département, GROUP BY forme un groupe par département et AVG calcule la moyenne de chaque groupe."
+      en: "JOIN links each employee to their department, GROUP BY makes one group per department and AVG computes each group's average."
+
+  - key: sqlb-03
+    topic: code-sql-bases
+    kind: code
+    difficulty: 2
+    prompt:
+      fr: "Écrivez une requête qui renvoie chaque employé avec son rang de salaire sur toute la table, 1 pour le mieux payé (colonnes nom, salaire, rang)."
+      en: "Write a query that returns each employee with their salary rank over the whole table, 1 for the best paid (columns nom, salaire, rang)."
+    code:
+      language: sql
+      setup: *emp_setup
+      solution: |
+        SELECT nom, salaire, ROW_NUMBER() OVER (ORDER BY salaire DESC) AS rang
+        FROM emp
+    explain:
+      fr: "ROW_NUMBER() OVER (ORDER BY salaire DESC) numérote les lignes dans cet ordre. Sans PARTITION BY, il y a un seul groupe : toute la table."
+      en: "ROW_NUMBER() OVER (ORDER BY salaire DESC) numbers the rows in that order. Without PARTITION BY there is one group: the whole table."
+
+  - key: sqlb-04
+    topic: code-sql-bases
+    kind: code
+    difficulty: 2
+    prompt:
+      fr: "Écrivez une requête qui renvoie les noms (colonne nom) des employés payés plus que la moyenne de tous les salaires. Utilisez une sous-requête dans le WHERE."
+      en: "Write a query that returns the names (column nom) of the employees paid more than the average of all salaries. Use a subquery in the WHERE."
+    code:
+      language: sql
+      setup: *emp_setup
+      solution: |
+        SELECT nom FROM emp
+        WHERE salaire > (SELECT AVG(salaire) FROM emp)
+    explain:
+      fr: "La sous-requête entre parenthèses est exécutée d'abord et donne une valeur (la moyenne) ; la requête extérieure la compare à chaque salaire."
+      en: "The parenthesized subquery runs first and returns one value (the average); the outer query compares it to each salary."
+
+  - key: sqlb-05
+    topic: code-sql-bases
+    kind: code
+    difficulty: 3
+    prompt:
+      fr: "Écrivez une requête qui renvoie les noms (colonne nom) des employés dont le salaire annuel (salaire × 12) dépasse 36 000. Utilisez une sous-requête dans le FROM qui calcule la colonne annuel."
+      en: "Write a query that returns the names (column nom) of the employees whose annual salary (salaire × 12) exceeds 36,000. Use a subquery in the FROM that computes the column annuel."
+    code:
+      language: sql
+      setup: *emp_setup
+      solution: |
+        SELECT nom
+        FROM (SELECT nom, salaire * 12 AS annuel FROM emp) AS t
+        WHERE annuel > 36000
+    explain:
+      fr: "La sous-requête du FROM crée une table temporaire où annuel existe ; la requête extérieure peut alors la filtrer avec WHERE. C'est la même forme qu'il faut pour filtrer sur un rang calculé par ROW_NUMBER."
+      en: "The FROM subquery creates a temporary table in which annuel exists; the outer query can then filter it with WHERE. It is the same shape needed to filter on a rank computed by ROW_NUMBER."
+
+  - key: sqlb-06
+    topic: code-sql-bases
+    kind: code
+    difficulty: 2
+    prompt:
+      fr: "Écrivez une requête qui renvoie, pour chaque département qui a des employés (nom du département, nombre d'employés), le nombre d'employés."
+      en: "Write a query that returns, for each department that has employees (department name, number of employees), the number of employees."
+    code:
+      language: sql
+      setup: *emp_setup
+      solution: |
+        SELECT d.name, COUNT(*)
+        FROM emp e
+        JOIN dept d ON e.dept_id = d.id
+        GROUP BY d.name
+    explain:
+      fr: "GROUP BY écrase les lignes de chaque département en une seule, et COUNT(*) compte les lignes du groupe. Le JOIN écarte Juridique (aucun employé) et David (sans département)."
+      en: "GROUP BY collapses each department's rows into one, and COUNT(*) counts the rows of the group. The JOIN drops Juridique (no employee) and David (no department)."
+
+  - key: sqlb-07
+    topic: code-sql-bases
+    kind: code
+    difficulty: 2
+    prompt:
+      fr: "Écrivez une requête qui renvoie les départements qui ont plus d'un employé (nom du département, nombre d'employés)."
+      en: "Write a query that returns the departments that have more than one employee (department name, number of employees)."
+    code:
+      language: sql
+      setup: *emp_setup
+      solution: |
+        SELECT d.name, COUNT(*)
+        FROM emp e
+        JOIN dept d ON e.dept_id = d.id
+        GROUP BY d.name
+        HAVING COUNT(*) > 1
+    explain:
+      fr: "WHERE filtre les lignes avant le regroupement ; HAVING filtre les groupes après. Un filtre sur COUNT(*) doit donc être dans HAVING."
+      en: "WHERE filters rows before grouping; HAVING filters groups afterwards. A filter on COUNT(*) must therefore be in HAVING."
+
+  - key: sqlb-08
+    topic: code-sql-bases
+    kind: code
+    difficulty: 3
+    prompt:
+      fr: "Écrivez une requête qui renvoie chaque employé qui a un département avec la moyenne des salaires de son département, sans arrondir (colonnes nom, moyenne). Gardez toutes les lignes : une ligne par employé."
+      en: "Write a query that returns each employee who has a department together with the average salary of their department, unrounded (columns nom, moyenne). Keep all the rows: one row per employee."
+    code:
+      language: sql
+      setup: *emp_setup
+      solution: |
+        SELECT nom, AVG(salaire) OVER (PARTITION BY dept_id) AS moyenne
+        FROM emp
+        WHERE dept_id IS NOT NULL
+    explain:
+      fr: "AVG(...) OVER (PARTITION BY dept_id) calcule la moyenne du département mais garde chaque ligne, contrairement à GROUP BY. Le WHERE écarte David, sans département."
+      en: "AVG(...) OVER (PARTITION BY dept_id) computes the department average but keeps every row, unlike GROUP BY. The WHERE drops David, who has no department."
+
+  - key: sqlb-09
+    topic: code-sql-bases
+    kind: code
+    difficulty: 3
+    prompt:
+      fr: "Écrivez une requête qui renvoie, pour chaque employé qui a un département, l'écart entre son salaire et la moyenne de son département (colonnes nom, ecart). Indice : calculez d'abord la moyenne dans une sous-requête du FROM."
+      en: "Write a query that returns, for each employee who has a department, the difference between their salary and their department's average (columns nom, ecart). Hint: compute the average first in a FROM subquery."
+    code:
+      language: sql
+      setup: *emp_setup
+      solution: |
+        SELECT nom, salaire - moyenne AS ecart
+        FROM (
+          SELECT nom, salaire, AVG(salaire) OVER (PARTITION BY dept_id) AS moyenne
+          FROM emp
+          WHERE dept_id IS NOT NULL
+        ) AS t
+    explain:
+      fr: "L'intérieur crée la colonne moyenne en gardant toutes les lignes ; l'extérieur peut alors s'en servir dans un calcul. L'extérieur ne voit que les colonnes sélectionnées par l'intérieur."
+      en: "The inner query creates the column moyenne while keeping every row; the outer query can then use it in a calculation. The outer query only sees the columns the inner one selected."
+
+  - key: sqlb-10
+    topic: code-sql-bases
+    kind: code
+    difficulty: 3
+    prompt:
+      fr: "Écrivez une requête qui renvoie, pour chaque département qui a au moins deux employés, le deuxième employé le mieux payé (nom du département, nom de l'employé)."
+      en: "Write a query that returns, for each department with at least two employees, the second best-paid employee (department name, employee name)."
+    code:
+      language: sql
+      setup: *emp_setup
+      solution: |
+        SELECT name, nom
+        FROM (
+          SELECT d.name, e.nom, ROW_NUMBER() OVER (PARTITION BY d.id ORDER BY e.salaire DESC) AS rang
+          FROM emp e
+          JOIN dept d ON e.dept_id = d.id
+        ) AS t
+        WHERE rang = 2
+    explain:
+      fr: "Même forme que le meilleur salaire par département, avec rang = 2. RH n'a qu'un employé : il n'a pas de rang 2, donc il n'apparaît pas."
+      en: "Same shape as the top salary per department, with rang = 2. RH has only one employee: there is no rank 2, so it does not appear."
+
+  # ---------------------------------------------------------------- Python
+  - key: pyw-01
+    topic: code-python
+    kind: code
+    difficulty: 1
+    prompt:
+      fr: "Écrivez une fonction precision_at_k(ranked, relevant, k) : ranked est la liste classée des passages renvoyés, relevant l'ensemble des passages pertinents. Elle renvoie la part des k premiers passages qui sont pertinents. Exemple : precision_at_k(['D7', 'D2', 'D4', 'D9', 'D1'], {'D2', 'D5', 'D9'}, 3) vaut 1/3."
+      en: "Write a function precision_at_k(ranked, relevant, k): ranked is the ranked list of returned passages, relevant the set of relevant passages. It returns the share of the first k passages that are relevant. Example: precision_at_k(['D7', 'D2', 'D4', 'D9', 'D1'], {'D2', 'D5', 'D9'}, 3) equals 1/3."
+    code:
+      language: python
+      function: precision_at_k
+      starter: |
+        def precision_at_k(ranked, relevant, k):
+            ...
+      tests:
+        - {call: 'precision_at_k(["D7", "D2", "D4", "D9", "D1"], {"D2", "D5", "D9"}, 3)', expected: "0.3333333333333333"}
+        - {call: 'precision_at_k(["D7", "D2", "D4", "D9", "D1"], {"D2", "D5", "D9"}, 5)', expected: "0.4"}
+        - {call: 'precision_at_k(["D7", "D2", "D4", "D9", "D1"], {"D2", "D5", "D9"}, 1)', expected: "0.0"}
+      solution: |
+        def precision_at_k(ranked, relevant, k):
+            found = len(set(ranked[:k]) & set(relevant))
+            return found / k
+    explain:
+      fr: "On garde les k premiers (ranked[:k]), on compte ceux qui sont dans relevant (intersection d'ensembles), puis on divise par k."
+      en: "Take the first k (ranked[:k]), count those that are in relevant (set intersection), then divide by k."
+
+  - key: pyw-02
+    topic: code-python
+    kind: code
+    difficulty: 1
+    prompt:
+      fr: "Écrivez une fonction recall_at_k(ranked, relevant, k) qui renvoie la part des passages pertinents retrouvés parmi les k premiers. Si relevant est vide, renvoyez 0.0."
+      en: "Write a function recall_at_k(ranked, relevant, k) that returns the share of the relevant passages found among the first k. If relevant is empty, return 0.0."
+    code:
+      language: python
+      function: recall_at_k
+      starter: |
+        def recall_at_k(ranked, relevant, k):
+            ...
+      tests:
+        - {call: 'recall_at_k(["D7", "D2", "D4", "D9", "D1"], {"D2", "D5", "D9"}, 5)', expected: "0.6666666666666666"}
+        - {call: 'recall_at_k(["D7", "D2", "D4", "D9", "D1"], {"D2", "D5", "D9"}, 1)', expected: "0.0"}
+        - {call: 'recall_at_k(["D7"], set(), 3)', expected: "0.0"}
+      solution: |
+        def recall_at_k(ranked, relevant, k):
+            if not relevant:
+                return 0.0
+            found = len(set(ranked[:k]) & set(relevant))
+            return found / len(relevant)
+    explain:
+      fr: "Même comptage que la précision, mais on divise par le nombre total de passages pertinents. Le cas « aucun pertinent » doit être traité avant la division, sinon division par zéro."
+      en: "Same count as precision, but divide by the total number of relevant passages. Handle the \"none relevant\" case before dividing, otherwise division by zero."
+
+  - key: pyw-03
+    topic: code-python
+    kind: code
+    difficulty: 2
+    prompt:
+      fr: "Écrivez une fonction reciprocal_rank(ranked, relevant) qui renvoie 1 / rang du premier passage pertinent (le rang commence à 1), ou 0.0 si aucun passage pertinent n'est dans la liste."
+      en: "Write a function reciprocal_rank(ranked, relevant) that returns 1 / rank of the first relevant passage (rank starts at 1), or 0.0 if no relevant passage is in the list."
+    code:
+      language: python
+      function: reciprocal_rank
+      starter: |
+        def reciprocal_rank(ranked, relevant):
+            ...
+      tests:
+        - {call: 'reciprocal_rank(["D7", "D2", "D4"], {"D2"})', expected: "0.5"}
+        - {call: 'reciprocal_rank(["D1"], {"D1"})', expected: "1.0"}
+        - {call: 'reciprocal_rank(["A", "B"], {"Z"})', expected: "0.0"}
+        - {call: 'reciprocal_rank(["A", "B", "C", "D"], {"D", "B"})', expected: "0.5"}
+      solution: |
+        def reciprocal_rank(ranked, relevant):
+            for position, doc in enumerate(ranked, start=1):
+                if doc in relevant:
+                    return 1 / position
+            return 0.0
+    explain:
+      fr: "On parcourt la liste avec enumerate(..., start=1) et on s'arrête au premier passage pertinent (return). Le MRR est la moyenne de cette valeur sur toutes les questions."
+      en: "Walk the list with enumerate(..., start=1) and stop at the first relevant passage (return). MRR is the average of this value over all questions."
+
+  - key: pyw-04
+    topic: code-python
+    kind: code
+    difficulty: 1
+    prompt:
+      fr: "Écrivez une fonction dedupe_keep_order(items) qui renvoie une liste sans doublons, en gardant la première apparition de chaque élément et l'ordre d'origine."
+      en: "Write a function dedupe_keep_order(items) that returns a list without duplicates, keeping the first occurrence of each element and the original order."
+    code:
+      language: python
+      function: dedupe_keep_order
+      starter: |
+        def dedupe_keep_order(items):
+            ...
+      tests:
+        - {call: "dedupe_keep_order([3, 1, 3, 2, 1])", expected: "[3, 1, 2]"}
+        - {call: "dedupe_keep_order([])", expected: "[]"}
+        - {call: 'dedupe_keep_order(["a", "a"])', expected: '["a"]'}
+      solution: |
+        def dedupe_keep_order(items):
+            seen = set()
+            result = []
+            for item in items:
+                if item not in seen:
+                    seen.add(item)
+                    result.append(item)
+            return result
+    explain:
+      fr: "Un set mémorise ce qu'on a déjà vu (test « item not in seen » en O(1)) ; la liste result garde l'ordre. Convertir directement en set perdrait l'ordre."
+      en: "A set remembers what has been seen (an O(1) \"item not in seen\" test); the result list keeps the order. Converting straight to a set would lose the order."
+
+  - key: pyw-05
+    topic: code-python
+    kind: code
+    difficulty: 2
+    prompt:
+      fr: "Écrivez une fonction count_words(text) qui renvoie un dictionnaire mot → nombre d'occurrences. Les mots sont séparés par des espaces et comptés sans tenir compte des majuscules (en minuscules dans le dictionnaire)."
+      en: "Write a function count_words(text) that returns a dictionary word → number of occurrences. Words are separated by spaces and counted ignoring case (lower case in the dictionary)."
+    code:
+      language: python
+      function: count_words
+      starter: |
+        def count_words(text):
+            ...
+      tests:
+        - {call: 'count_words("a b a")', expected: '{"a": 2, "b": 1}'}
+        - {call: 'count_words("Chat chat CHIEN")', expected: '{"chat": 2, "chien": 1}'}
+        - {call: 'count_words("")', expected: "{}"}
+      solution: |
+        def count_words(text):
+            counts = {}
+            for word in text.lower().split():
+                counts[word] = counts.get(word, 0) + 1
+            return counts
+    explain:
+      fr: "text.lower().split() découpe sur les espaces (et donne une liste vide pour un texte vide). counts.get(word, 0) + 1 évite de tester si la clé existe. collections.Counter fait la même chose en une ligne."
+      en: "text.lower().split() splits on spaces (and gives an empty list for an empty text). counts.get(word, 0) + 1 avoids checking whether the key exists. collections.Counter does the same in one line."

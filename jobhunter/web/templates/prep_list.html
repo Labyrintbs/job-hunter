@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Liste · Prep{% endblock %}
+{% block content %}
+<div class="filters">
+  <a href="/prep">← Prep</a>
+  <b>{{ dataset["title"] or dataset["name"] }}</b>
+  <span class="pill">{{ rows|length }} questions</span>
+  <span class="grow"></span>
+  <span class="muted" style="font-size:12px">Pour vérifier une par une avec Claude</span>
+</div>
+<table>
+  <thead><tr><th>Clé</th><th>Sujet</th><th>Source</th><th>Bonne réponse</th><th>Vos commentaires</th><th>Statut</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr id="{{ r['key'] }}">
+      <td><b>{{ r["key"] }}</b>{% if r["has_study"] %} <span class="pill on" title="Notes enregistrées">notes</span>{% endif %}</td>
+      <td>{{ r["topic"] }}<div class="muted" style="font-size:12px">{{ r["kind"] }}</div></td>
+      <td class="reasons">
+        {{ r["origin"] }}
+        {% if r["source_url"] %}<div>sujet : <a href="{{ r['source_url'] }}" target="_blank" rel="noopener">{{ r["source_url"].split("github.com/")[-1] }}</a></div>
+        {% else %}<div>aucune source externe</div>{% endif %}
+      </td>
+      <td style="max-width:360px; white-space:pre-wrap; color:var(--ok-fg)">{{ r["answer"] }}</td>
+      <td class="reasons" style="max-width:300px">{% for n in r["notes"] %}<div>• {{ n }}</div>{% else %}<span class="muted">—</span>{% endfor %}</td>
+      <td><span class="pill {% if r['status'] == 'ok' %}on{% endif %}">{{ r["status"] }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

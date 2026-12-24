@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Résumé · Prep{% endblock %}
+{% block content %}
+<div class="filters"><a href="/prep">← Prep</a><b>Session terminée</b></div>
+<div style="max-width:760px">
+  {% if session["mode"] == "exam" %}
+  <p style="font-size:18px">Examen terminé : {{ summary["n"] }} questions, {{ (summary["seconds"] / 60)|round(1) }} min.</p>
+  <p>Aucune correction n'est affichée. Dites à Claude « j'ai fini l'examen » : il lit vos réponses, votre confiance et vos commentaires, puis vous en discutez.</p>
+  <p><a class="btn" href="/prep/session/{{ session['id'] }}/correction">Voir toutes les corrections</a></p>
+  {% else %}
+  <p style="font-size:18px">
+    {{ summary["right"] }} / {{ summary["graded"] }} correctes
+    <span class="muted" style="font-size:13px">· {{ summary["n"] }} questions · {{ (summary["seconds"] / 60)|round(1) }} min</span>
+  </p>
+  {% if summary["wrong"] %}
+    <p>À revoir : {% for k in summary["wrong"] %}<span class="pill">{{ k }}</span> {% endfor %}</p>
+  {% endif %}
+  <form method="post" action="/prep/session/start" style="display:flex; gap:8px">
+    <input type="hidden" name="dataset_id" value="{{ session['dataset_id'] }}">
+    <input type="hidden" name="lang" value="{{ session['lang'] }}">
+    <button name="mode" value="revise" type="submit">Réviser les questions à revoir</button>
+    <button class="ghost" name="mode" value="new" type="submit">Nouvelles questions</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

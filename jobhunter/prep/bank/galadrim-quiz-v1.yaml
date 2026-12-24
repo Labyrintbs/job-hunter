@@ -1,0 +1,1471 @@
+# Questions for the Galadrim AI Engineer quiz. The real quiz content is unknown (candidate
+# reports mention logic, Python/algorithms, ML and general software), so this covers all four,
+# plus Git, tests and CI/CD, containers and cloud, AI systems in production and security basics.
+# Every question and answer was written for this project, not copied: source_url only names
+# the repository whose topic list suggested the subject (checked for coverage, not for text).
+#
+# mcq: "answer: 1" = one correct choice; "answers: [0, 2]" = several; "answers: []" = none is
+# correct. Keep the correct choice no longer than the others (tests check this).
+project:
+  name: Galadrim - AI Engineer
+  company: Galadrim
+  stage: form_sent
+  notes: |-
+    Contact from Forum Trium (Nov 2026): Laetitia Bryon, HR Ops & Talent Acquisition.
+    Process (Welcome to the Jungle): 15 min online quiz (auto-marked), 45 min technical video
+    interview, 3 h final (4 x 45 min: logic, code, soft skills, job discussion).
+    Quiz format and language still unknown: asked HR.
+
+dataset:
+  name: galadrim-quiz-v1
+  title: Galadrim quiz
+  description: >-
+    Mixed questions for the 15 minute online quiz: Python, ML basics, LLM and RAG,
+    evaluation, agents, software, logic, Git, tests and CI/CD, containers and cloud,
+    AI systems in production, security. Unreviewed until you check them.
+
+questions:
+  # ---------------------------------------------------------------- Python
+  - key: py-01
+    topic: python
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: |-
+        Qu'affiche ce code ?
+
+        def add(x, acc=[]):
+            acc.append(x)
+            return acc
+
+        add(1)
+        print(add(2))
+      en: |-
+        What does this code print?
+
+        def add(x, acc=[]):
+            acc.append(x)
+            return acc
+
+        add(1)
+        print(add(2))
+    choices:
+      - {fr: "[2]", en: "[2]"}
+      - {fr: "[1, 2]", en: "[1, 2]"}
+      - {fr: "[1]", en: "[1]"}
+      - {fr: "Une erreur", en: "An error"}
+    answer: 1
+    explain:
+      fr: |-
+        Python évalue la valeur par défaut « acc=[] » une seule fois, quand la fonction est définie, pas à chaque appel. Cette liste unique reste donc en mémoire, attachée à la fonction.
+        1er appel add(1) : acc n'est pas fourni, Python utilise cette liste (vide), y ajoute 1, elle vaut [1].
+        2e appel add(2) : acc n'est toujours pas fourni, Python réutilise la même liste, qui contient déjà 1, y ajoute 2 : [1, 2].
+        Correction usuelle : def add(x, acc=None): if acc is None: acc = [] ... Ainsi une nouvelle liste est créée à chaque appel.
+        Vocabulaire : valeur par défaut (default value), objet mutable (mutable object).
+      en: |-
+        Python evaluates the default value "acc=[]" once, when the function is defined, not at each call. That single list stays in memory, attached to the function.
+        1st call add(1): acc is not given, Python uses that (empty) list and appends 1, so it is [1].
+        2nd call add(2): acc is again not given, Python reuses the same list, which already holds 1, and appends 2: [1, 2].
+        Usual fix: def add(x, acc=None): if acc is None: acc = [] ... A new list is then created on each call.
+
+  - key: py-02
+    topic: python
+    kind: mcq
+    difficulty: 1
+    prompt:
+      fr: "Quelle expression utilise le moins de mémoire pour sommer les carrés de 10 millions d'entiers ?"
+      en: "Which expression uses the least memory to sum the squares of 10 million integers?"
+    choices:
+      - {fr: "sum([x * x for x in range(10**7)])", en: "sum([x * x for x in range(10**7)])"}
+      - {fr: "sum(x * x for x in range(10**7))", en: "sum(x * x for x in range(10**7))"}
+      - {fr: "Les deux utilisent la même mémoire", en: "Both use the same memory"}
+      - {fr: "Aucune des deux ne fonctionne", en: "Neither works"}
+    answer: 1
+    explain:
+      fr: "L'expression génératrice produit les valeurs une par une. La liste en compréhension construit d'abord les 10 millions de valeurs en mémoire."
+      en: "The generator expression produces values one at a time. The list comprehension first builds all 10 million values in memory."
+
+  - key: py-03
+    topic: python
+    kind: mcq
+    difficulty: 1
+    prompt:
+      fr: |-
+        Qu'affiche ce code ?
+
+        a = [1, 2]
+        b = [1, 2]
+        print(a == b, a is b)
+      en: |-
+        What does this code print?
+
+        a = [1, 2]
+        b = [1, 2]
+        print(a == b, a is b)
+    choices:
+      - {fr: "True True", en: "True True"}
+      - {fr: "True False", en: "True False"}
+      - {fr: "False True", en: "False True"}
+      - {fr: "False False", en: "False False"}
+    answer: 1
+    explain:
+      fr: "== compare les valeurs (égales), is compare l'identité : a et b sont deux objets différents."
+      en: "== compares values (equal); is compares identity: a and b are two different objects."
+
+  - key: py-04
+    topic: python
+    kind: mcq
+    difficulty: 1
+    prompt:
+      fr: "Quel est le coût moyen de « x in s » pour une liste puis pour un set de n éléments ?"
+      en: "What is the average cost of \"x in s\" for a list and for a set of n elements?"
+    choices:
+      - {fr: "Liste O(1), set O(n)", en: "List O(1), set O(n)"}
+      - {fr: "Liste O(n), set O(1)", en: "List O(n), set O(1)"}
+      - {fr: "Les deux O(n)", en: "Both O(n)"}
+      - {fr: "Les deux O(log n)", en: "Both O(log n)"}
+    answer: 1
+    explain:
+      fr: "La liste est parcourue élément par élément. Le set utilise une table de hachage : accès en temps constant en moyenne."
+      en: "A list is scanned element by element. A set uses a hash table: constant time on average."
+
+  - key: py-05
+    topic: python
+    kind: short
+    difficulty: 2
+    prompt:
+      fr: "Qu'est-ce que le GIL en CPython, et quel est son effet sur des threads qui font du calcul intensif ?"
+      en: "What is the GIL in CPython, and what is its effect on threads doing CPU-heavy work?"
+    model_answer:
+      fr: |-
+        Le Global Interpreter Lock (verrou global de l'interpréteur) ne laisse qu'un seul thread exécuter du bytecode Python à la fois. Des threads CPU-bound ne vont donc pas plus vite sur plusieurs cœurs ; il vaut mieux utiliser le multiprocessing (ou des bibliothèques en C qui relâchent le GIL). Pour de l'I/O, les threads restent utiles car le verrou est relâché pendant l'attente.
+        Vocabulaire : thread = fil d'exécution ; process = processus ; lock = verrou ; CPU-bound = limité par le calcul ; I/O-bound = limité par les entrées/sorties (réseau, disque).
+      en: |-
+        The Global Interpreter Lock lets only one thread run Python bytecode at a time. CPU-bound threads therefore do not speed up across cores; use multiprocessing (or C libraries that release the GIL). For I/O, threads are still useful because the lock is released while waiting.
+
+  - key: py-06
+    topic: python
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Quelle tâche profite le plus de asyncio ?"
+      en: "Which task benefits most from asyncio?"
+    choices:
+      - {fr: "Multiplier de très grandes matrices avec une boucle for", en: "Multiplying very large matrices with a for loop"}
+      - {fr: "Entraîner un réseau de neurones sur plusieurs cœurs", en: "Training a neural network across several cores"}
+      - {fr: "Compresser plusieurs gros fichiers avec le module zipfile", en: "Compressing several large files with the zipfile module"}
+      - {fr: "Lancer 200 requêtes en parallèle vers une API de LLM", en: "Sending 200 requests in parallel to an LLM API"}
+    answer: 3
+    explain:
+      fr: "asyncio aide quand le programme attend surtout des réponses réseau (I/O). Il n'accélère pas le calcul pur."
+      en: "asyncio helps when the program mostly waits for network responses (I/O). It does not speed up pure computation."
+
+  - key: py-07
+    topic: python
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "En Python 3, lesquels de ces objets sont « paresseux » (ils ne construisent pas toute la liste en mémoire) ?"
+      en: "In Python 3, which of these objects are \"lazy\" (they do not build the whole list in memory)?"
+    choices:
+      - {fr: "range(10**7)", en: "range(10**7)"}
+      - {fr: "(x * x for x in données)", en: "(x * x for x in data)"}
+      - {fr: "map(f, données)", en: "map(f, data)"}
+      - {fr: "[x * x for x in données]", en: "[x * x for x in data]"}
+      - {fr: "zip(a, b)", en: "zip(a, b)"}
+    answers: [0, 1, 2, 4]
+    explain:
+      fr: "range, les expressions génératrices, map et zip produisent leurs valeurs à la demande (itérateurs). Seule la liste en compréhension, entre crochets, construit tout en mémoire. Vocabulaire : itérateur (iterator), générateur (generator), paresseux (lazy)."
+      en: "range, generator expressions, map and zip produce their values on demand (iterators). Only the list comprehension, in square brackets, builds everything in memory."
+
+  - key: py-08
+    topic: python
+    kind: mcq
+    difficulty: 1
+    prompt:
+      fr: "Lesquels de ces types sont immuables (non modifiables) en Python ?"
+      en: "Which of these types are immutable in Python?"
+    choices:
+      - {fr: "tuple", en: "tuple"}
+      - {fr: "list", en: "list"}
+      - {fr: "str", en: "str"}
+      - {fr: "dict", en: "dict"}
+      - {fr: "frozenset", en: "frozenset"}
+    answers: [0, 2, 4]
+    explain:
+      fr: "tuple, str et frozenset ne peuvent pas être modifiés après leur création ; list, dict et set le peuvent. Seuls les objets hachables (en général immuables) peuvent servir de clés de dictionnaire. Vocabulaire : immuable (immutable), modifiable (mutable), hachable (hashable)."
+      en: "tuple, str and frozenset cannot be changed after creation; list, dict and set can. Only hashable objects (usually immutable) can be dictionary keys."
+
+  - key: py-09
+    topic: python
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Lesquelles de ces opérations ont un coût moyen constant, O(1) ?"
+      en: "Which of these operations have a constant average cost, O(1)?"
+    choices:
+      - {fr: "Insérer au début d'une liste : liste.insert(0, x)", en: "Inserting at the start of a list: lst.insert(0, x)"}
+      - {fr: "Lire une valeur d'un dict : d[clé]", en: "Reading a value from a dict: d[key]"}
+      - {fr: "Tester x in liste", en: "Testing x in lst"}
+      - {fr: "Ajouter à la fin d'une liste : liste.append(x)", en: "Appending to a list: lst.append(x)"}
+      - {fr: "Ajouter un élément à un set : s.add(x)", en: "Adding an element to a set: s.add(x)"}
+    answers: [1, 3, 4]
+    explain:
+      fr: "Les dict et les set utilisent une table de hachage. append est O(1) amorti (coût moyen sur beaucoup d'appels). insert(0, x) décale tous les éléments et « x in liste » parcourt la liste : O(n). Vocabulaire : table de hachage (hash table), amorti (amortized)."
+      en: "dicts and sets use a hash table. append is amortized O(1) (average over many calls). insert(0, x) shifts every element and \"x in lst\" scans the list: O(n)."
+
+  - key: py-10
+    topic: python
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Quelle structure choisir pour une file (FIFO) où l'on retire souvent le premier élément ?"
+      en: "Which structure should you pick for a FIFO queue where you often remove the first element?"
+    choices:
+      - {fr: "collections.deque", en: "collections.deque"}
+      - {fr: "Une liste avec liste.pop(0)", en: "A list with lst.pop(0)"}
+      - {fr: "Un dict indexé par position", en: "A dict indexed by position"}
+      - {fr: "Un tuple reconstruit à chaque retrait", en: "A tuple rebuilt at each removal"}
+    answer: 0
+    explain:
+      fr: "deque (file à deux extrémités) retire en O(1) à gauche et à droite. liste.pop(0) est O(n) car il faut décaler tous les éléments. Vocabulaire : file (queue), pile (stack), FIFO = premier entré, premier sorti."
+      en: "A deque (double-ended queue) removes from either end in O(1). lst.pop(0) is O(n) because every element must shift."
+
+  - key: py-11
+    topic: python
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Lesquelles de ces approches accélèrent un calcul Python limité par le CPU (CPU-bound) ?"
+      en: "Which of these approaches speed up CPU-bound Python work?"
+    choices:
+      - {fr: "threading avec 8 threads", en: "threading with 8 threads"}
+      - {fr: "multiprocessing avec plusieurs processus", en: "multiprocessing with several processes"}
+      - {fr: "asyncio avec 8 tâches", en: "asyncio with 8 tasks"}
+      - {fr: "Des opérations vectorisées avec NumPy", en: "Vectorised operations with NumPy"}
+    answers: [1, 3]
+    explain:
+      fr: "À cause du GIL, les threads et asyncio ne parallélisent pas du calcul Python pur. Les processus contournent le GIL, et NumPy exécute la boucle en C. Vocabulaire : vectorisé (vectorised), processus (process)."
+      en: "Because of the GIL, threads and asyncio do not parallelise pure Python computation. Processes bypass the GIL, and NumPy runs the loop in C."
+
+  - key: py-12
+    topic: python
+    kind: mcq
+    difficulty: 3
+    prompt:
+      fr: |-
+        Soit a = [[1, 2], [3]]. Lesquelles de ces instructions donnent une copie indépendante b, de sorte que modifier b[0][0] ne change pas a ?
+      en: |-
+        Let a = [[1, 2], [3]]. Which of these statements give an independent copy b, so that changing b[0][0] does not change a?
+    choices:
+      - {fr: "b = a", en: "b = a"}
+      - {fr: "b = a[:]", en: "b = a[:]"}
+      - {fr: "b = list(a)", en: "b = list(a)"}
+      - {fr: "b = a.copy()", en: "b = a.copy()"}
+    answers: []
+    explain:
+      fr: "Aucune. b = a donne le même objet. Les trois autres font une copie superficielle (shallow copy) : la liste extérieure est nouvelle, mais les listes intérieures sont partagées. Il faut copy.deepcopy(a) pour une copie profonde (deep copy)."
+      en: "None. b = a is the same object. The other three make a shallow copy: the outer list is new but the inner lists are shared. You need copy.deepcopy(a) for a deep copy."
+
+  # ---------------------------------------------------------------- ML basics
+  - key: ml-01
+    topic: ml-basics
+    kind: mcq
+    difficulty: 1
+    prompt:
+      fr: "Quel signe indique le plus clairement un surapprentissage (overfitting) ?"
+      en: "Which sign most clearly indicates overfitting?"
+    choices:
+      - {fr: "Les pertes d'entraînement et de validation restent toutes deux élevées", en: "Training and validation losses both stay high"}
+      - {fr: "La perte de validation est plus basse que celle d'entraînement", en: "Validation loss is lower than training loss"}
+      - {fr: "Les pertes d'entraînement et de validation sont exactement égales", en: "Training and validation losses are exactly equal"}
+      - {fr: "La perte d'entraînement baisse mais celle de validation remonte", en: "Training loss goes down but validation loss goes back up"}
+    answer: 3
+    explain:
+      fr: "Le modèle apprend le jeu d'entraînement par cœur et généralise mal. Remèdes : plus de données, régularisation, modèle plus simple, arrêt anticipé. Vocabulaire : surapprentissage (overfitting), sous-apprentissage (underfitting), perte (loss), jeu de validation (validation set), arrêt anticipé (early stopping)."
+      en: "The model memorises the training set and generalises poorly. Remedies: more data, regularisation, a simpler model, early stopping."
+
+  - key: ml-02
+    topic: ml-basics
+    kind: mcq
+    difficulty: 1
+    prompt:
+      fr: "Pour détecter des fraudes, où manquer une fraude coûte très cher, quelle métrique privilégier ?"
+      en: "For fraud detection, where missing a fraud is very costly, which metric should you prioritise?"
+    choices:
+      - {fr: "Le rappel (recall)", en: "Recall"}
+      - {fr: "La précision (precision)", en: "Precision"}
+      - {fr: "Le temps d'inférence", en: "Inference time"}
+      - {fr: "Le nombre de paramètres", en: "Number of parameters"}
+    answer: 0
+    explain:
+      fr: "Le rappel mesure la part des vraies fraudes retrouvées. On accepte plus de fausses alertes pour en rater moins, tout en surveillant la précision."
+      en: "Recall measures the share of real frauds found. You accept more false alarms to miss fewer, while keeping an eye on precision."
+
+  - key: ml-03
+    topic: ml-basics
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Un jeu de données contient 99 % d'exemples négatifs. Un modèle qui prédit toujours « négatif » obtient 99 % d'accuracy. Que conclure ?"
+      en: "A dataset has 99% negative examples. A model that always predicts \"negative\" gets 99% accuracy. What do you conclude?"
+    choices:
+      - {fr: "Le modèle est excellent, car 99 % est un très bon score", en: "The model is excellent, since 99% is a very good score"}
+      - {fr: "Il faut ajouter des couches pour dépasser les 99 %", en: "You need to add layers to go beyond 99%"}
+      - {fr: "L'accuracy est trompeuse : regarder précision, rappel ou F1", en: "Accuracy is misleading: look at precision, recall or F1"}
+      - {fr: "Le déséquilibre des classes n'a pas d'effet sur l'accuracy", en: "Class imbalance has no effect on accuracy"}
+    answer: 2
+    explain:
+      fr: "Avec des classes déséquilibrées, l'accuracy cache l'échec sur la classe rare. D'autres remèdes : rééchantillonnage, poids de classes. Vocabulaire : classe déséquilibrée (imbalanced class), exactitude ou accuracy."
+      en: "With imbalanced classes, accuracy hides the failure on the rare class. Other remedies: resampling, class weights."
+
+  - key: ml-04
+    topic: ml-basics
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Lequel de ces cas est une fuite de données (data leakage) ?"
+      en: "Which of these is data leakage?"
+    choices:
+      - {fr: "Découper en train et test avant tout prétraitement", en: "Splitting train and test before any preprocessing"}
+      - {fr: "Standardiser sur tout le jeu avant de le découper en deux", en: "Standardising on the whole set before splitting it in two"}
+      - {fr: "Comparer deux modèles différents par validation croisée", en: "Comparing two different models with cross-validation"}
+      - {fr: "Fixer la graine aléatoire avant de découper les données", en: "Fixing the random seed before splitting the data"}
+    answer: 1
+    explain:
+      fr: "Les statistiques du test fuient dans l'entraînement et l'évaluation devient trop optimiste. Calculer le prétraitement sur le train seulement, puis l'appliquer au test. Vocabulaire : fuite de données (data leakage), prétraitement (preprocessing), validation croisée (cross-validation), graine aléatoire (random seed)."
+      en: "Test-set statistics leak into training and the evaluation becomes too optimistic. Fit preprocessing on the train set only, then apply it to the test set."
+
+  - key: ml-05
+    topic: ml-basics
+    kind: short
+    difficulty: 2
+    prompt:
+      fr: "Contexte : on ajuste une courbe sur 20 points. Premier essai : une droite (polynôme de degré 1). Second essai : un polynôme de degré 15. À partir de cet exemple, expliquez ce que sont le biais et la variance d'un modèle, puis pourquoi on parle de compromis."
+      en: "Context: you fit a curve to 20 points. First try: a straight line (degree-1 polynomial). Second try: a degree-15 polynomial. Using this example, explain what the bias and the variance of a model are, then why we speak of a trade-off."
+    model_answer:
+      fr: |-
+        Biais : erreur systématique due à un modèle trop simple. La droite ne peut pas suivre la vraie forme des données : l'erreur est forte, même sur les 20 points d'entraînement (sous-apprentissage).
+        Variance : sensibilité du modèle aux particularités de l'échantillon. Le polynôme de degré 15 colle aux 20 points, bruit compris ; avec un autre échantillon la courbe change beaucoup, et l'erreur sur de nouvelles données est forte (surapprentissage).
+        Compromis : plus le modèle est complexe, plus le biais baisse mais plus la variance monte. On cherche le niveau de complexité où l'erreur de validation est la plus basse, avec de la régularisation, plus de données ou de la validation croisée.
+      en: |-
+        Bias: systematic error from a model that is too simple. The line cannot follow the true shape of the data: the error is high even on the 20 training points (underfitting).
+        Variance: sensitivity of the model to the quirks of the sample. The degree-15 polynomial hugs the 20 points, noise included; with another sample the curve changes a lot, and the error on new data is high (overfitting).
+        Trade-off: the more complex the model, the lower the bias but the higher the variance. You look for the complexity where validation error is lowest, using regularisation, more data or cross-validation.
+
+  - key: ml-06
+    topic: ml-basics
+    kind: mcq
+    difficulty: 1
+    prompt:
+      fr: "Quelle formule définit la précision (precision) d'un classifieur ? (VP = vrais positifs, FP = faux positifs, FN = faux négatifs, VN = vrais négatifs)"
+      en: "Which formula defines the precision of a classifier? (TP = true positives, FP = false positives, FN = false negatives, TN = true negatives)"
+    choices:
+      - {fr: "VP / (VP + FN)", en: "TP / (TP + FN)"}
+      - {fr: "(VP + VN) / total", en: "(TP + TN) / total"}
+      - {fr: "FP / (FP + VN)", en: "FP / (FP + TN)"}
+      - {fr: "VP / (VP + FP)", en: "TP / (TP + FP)"}
+    answer: 3
+    explain:
+      fr: "Précision : parmi les exemples prédits positifs, quelle part l'est vraiment. VP/(VP+FN) est le rappel, (VP+VN)/total l'accuracy (exactitude), FP/(FP+VN) le taux de faux positifs."
+      en: "Precision: of the examples predicted positive, the share that really are. TP/(TP+FN) is recall, (TP+TN)/total is accuracy, FP/(FP+TN) is the false positive rate."
+
+  - key: ml-07
+    topic: ml-basics
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Lesquelles de ces affirmations sur les métriques de classification sont vraies ?"
+      en: "Which of these statements about classification metrics are true?"
+    choices:
+      - {fr: "Le rappel vaut VP / (VP + FN)", en: "Recall equals TP / (TP + FN)"}
+      - {fr: "Le F1 est la moyenne harmonique de la précision et du rappel", en: "F1 is the harmonic mean of precision and recall"}
+      - {fr: "Un rappel de 100 % garantit une précision de 100 %", en: "100% recall guarantees 100% precision"}
+      - {fr: "Monter le seuil de décision fait en général monter la précision et baisser le rappel", en: "Raising the decision threshold usually raises precision and lowers recall"}
+    answers: [0, 1, 3]
+    explain:
+      fr: "Un modèle qui prédit tout « positif » a un rappel de 100 % mais une précision faible. Un seuil plus haut rend le modèle plus prudent : moins de faux positifs (précision en hausse), plus de vrais positifs manqués (rappel en baisse). Vocabulaire : seuil de décision (decision threshold), moyenne harmonique (harmonic mean)."
+      en: "A model that predicts everything \"positive\" has 100% recall but low precision. A higher threshold makes the model more cautious: fewer false positives (precision up), more missed true positives (recall down)."
+
+  - key: ml-08
+    topic: ml-basics
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Lesquelles de ces étapes doivent être ajustées (fit) sur le jeu d'entraînement seulement, puis appliquées au jeu de test ?"
+      en: "Which of these steps must be fitted on the training set only, then applied to the test set?"
+    choices:
+      - {fr: "La standardisation (moyenne et écart-type)", en: "Standardisation (mean and standard deviation)"}
+      - {fr: "L'imputation des valeurs manquantes par la médiane", en: "Imputing missing values with the median"}
+      - {fr: "La réduction de dimension par ACP (PCA)", en: "Dimensionality reduction with PCA"}
+      - {fr: "Le renommage des colonnes du tableau", en: "Renaming the columns of the table"}
+    answers: [0, 1, 2]
+    explain:
+      fr: "Toute étape qui apprend des paramètres à partir des données (moyenne, médiane, axes principaux) doit les apprendre sur le train seulement, sinon il y a fuite de données. Renommer des colonnes n'apprend rien. Vocabulaire : valeurs manquantes (missing values), mise à l'échelle (scaling), ACP = analyse en composantes principales."
+      en: "Any step that learns parameters from data (mean, median, principal axes) must learn them on the training set only, otherwise it leaks data. Renaming columns learns nothing."
+
+  # ---------------------------------------------------------------- LLM and RAG
+  - key: llm-01
+    topic: llm-rag
+    kind: mcq
+    difficulty: 1
+    source_url: https://github.com/KalyanKS-NLP/RAG-Interview-Questions-and-Answers-Hub
+    prompt:
+      fr: "Les connaissances d'une entreprise changent chaque jour. Pourquoi privilégier le RAG plutôt que le fine-tuning pour les fournir à un LLM ?"
+      en: "A company's knowledge changes every day. Why prefer RAG over fine-tuning to give it to an LLM?"
+    choices:
+      - {fr: "Le RAG supprime tout risque d'hallucination des réponses", en: "RAG removes any risk of hallucination in the answers"}
+      - {fr: "Le RAG rend le modèle plus petit et plus rapide à servir", en: "RAG makes the model smaller and faster to serve"}
+      - {fr: "Le RAG évite de stocker les documents de l'entreprise", en: "RAG avoids having to store the company's documents"}
+      - {fr: "L'index se met à jour sans réentraîner et cite ses sources", en: "The index updates without retraining and cites its sources"}
+    answer: 3
+    explain:
+      fr: "Le RAG sépare la connaissance (index) du modèle. Il réduit les hallucinations mais ne les supprime pas. Vocabulaire : réentraîner (retrain), hallucination, index de recherche."
+      en: "RAG separates knowledge (the index) from the model. It reduces hallucinations but does not remove them."
+
+  - key: llm-02
+    topic: llm-rag
+    kind: mcq
+    difficulty: 2
+    source_url: https://github.com/KalyanKS-NLP/RAG-Interview-Questions-and-Answers-Hub
+    prompt:
+      fr: "Quel est le principal risque de découper les documents en chunks très petits dans un système RAG ?"
+      en: "What is the main risk of splitting documents into very small chunks in a RAG system?"
+    choices:
+      - {fr: "Le contexte nécessaire pour répondre est coupé", en: "The context needed to answer is cut off"}
+      - {fr: "Les embeddings deviennent impossibles à calculer", en: "Embeddings become impossible to compute"}
+      - {fr: "Le LLM refuse de répondre", en: "The LLM refuses to answer"}
+      - {fr: "La base vectorielle ne fonctionne plus", en: "The vector database stops working"}
+    answer: 0
+    explain:
+      fr: "Trop petits : on perd le contexte. Trop grands : la pertinence est diluée et les tokens coûtent plus cher. On règle la taille par essais sur un jeu d'évaluation."
+      en: "Too small: context is lost. Too large: relevance is diluted and tokens cost more. You tune the size with trials on an evaluation set."
+
+  - key: llm-03
+    topic: llm-rag
+    kind: mcq
+    difficulty: 1
+    source_url: https://github.com/amitshekhariitbhu/ai-engineering-interview-questions
+    prompt:
+      fr: "Que combine la recherche hybride (hybrid search) ?"
+      en: "What does hybrid search combine?"
+    choices:
+      - {fr: "Une base SQL et un cache en mémoire pour la vitesse", en: "A SQL database and an in-memory cache for speed"}
+      - {fr: "Deux modèles de langage qui répondent chacun à la question", en: "Two language models that each answer the question"}
+      - {fr: "Une recherche par mots-clés (BM25) et une recherche vectorielle", en: "Keyword search (BM25) and vector search"}
+      - {fr: "Une recherche sur du texte et une recherche sur des images", en: "A text search and an image search"}
+    answer: 2
+    explain:
+      fr: "Les mots-clés retrouvent les termes exacts (noms, codes), les vecteurs retrouvent le sens. On fusionne les deux classements. Vocabulaire : recherche par mots-clés (keyword search), recherche vectorielle (vector search)."
+      en: "Keywords find exact terms (names, codes), vectors find meaning. The two rankings are merged."
+
+  - key: llm-04
+    topic: llm-rag
+    kind: mcq
+    difficulty: 2
+    source_url: https://github.com/KalyanKS-NLP/RAG-Interview-Questions-and-Answers-Hub
+    prompt:
+      fr: "Pourquoi utilise-t-on un cross-encoder pour re-classer (re-ranking) les résultats d'une recherche ?"
+      en: "Why use a cross-encoder to re-rank search results?"
+    choices:
+      - {fr: "Plus précis car il lit question et document ensemble, mais plus lent", en: "More accurate as it reads query and document together, but slower"}
+      - {fr: "Il est plus rapide que le bi-encoder sur des millions de documents", en: "It is faster than the bi-encoder on millions of documents"}
+      - {fr: "Il n'a besoin d'aucun GPU, contrairement à un bi-encoder", en: "It needs no GPU, unlike a bi-encoder"}
+      - {fr: "Il remplace complètement la recherche initiale par vecteurs", en: "It completely replaces the initial vector search"}
+    answer: 0
+    explain:
+      fr: |-
+        Exemple : la question est « Quel est le délai de préavis ? ». Un bi-encoder transforme la question et chaque document en vecteurs séparément, puis compare les vecteurs : c'est rapide, donc utilisable sur des millions de documents. Un cross-encoder lit la question et un document ensemble et donne un score de pertinence : c'est plus précis, mais trop lent pour tout le corpus.
+        Schéma habituel : recherche rapide (bi-encoder) pour garder les 50 meilleurs candidats, puis re-classement précis (cross-encoder) de ces 50. Vocabulaire : re-classement (re-ranking), corpus = l'ensemble des documents.
+      en: |-
+        Example: the query is "What is the notice period?". A bi-encoder turns the query and each document into vectors separately, then compares the vectors: it is fast, so it works on millions of documents. A cross-encoder reads the query and one document together and outputs a relevance score: more accurate, but too slow for the whole corpus.
+        Usual pattern: fast retrieval (bi-encoder) keeps the best 50 candidates, then precise re-ranking (cross-encoder) of those 50.
+
+  - key: llm-05
+    topic: llm-rag
+    kind: mcq
+    difficulty: 1
+    prompt:
+      fr: "Que fait une baisse de la température (temperature) lors de la génération ?"
+      en: "What does lowering the temperature do during generation?"
+    choices:
+      - {fr: "Elle limite le nombre de tokens de la réponse", en: "It limits the number of tokens in the answer"}
+      - {fr: "Elle réduit le nombre de paramètres du modèle", en: "It reduces the number of parameters of the model"}
+      - {fr: "Elle rend la sortie plus aléatoire et plus créative", en: "It makes the output more random and more creative"}
+      - {fr: "Elle rend la sortie moins aléatoire, plus déterministe", en: "It makes the output less random, more deterministic"}
+    answer: 3
+    explain:
+      fr: "La température règle le caractère aléatoire du choix du token suivant. À 0, la sortie est quasi déterministe (pas toujours exactement identique en pratique)."
+      en: "Temperature sets how random the choice of the next token is. At 0 the output is nearly deterministic (not always exactly identical in practice)."
+
+  - key: llm-06
+    topic: llm-rag
+    kind: mcq
+    difficulty: 2
+    source_url: https://github.com/amitshekhariitbhu/ai-engineering-interview-questions
+    prompt:
+      fr: "Lesquelles de ces mesures aident à limiter les hallucinations d'un assistant à base de LLM ?"
+      en: "Which of these measures help limit the hallucinations of an LLM-based assistant?"
+    choices:
+      - {fr: "Augmenter la température pour diversifier les réponses", en: "Raising the temperature to diversify the answers"}
+      - {fr: "Ancrer les réponses dans des passages récupérés", en: "Grounding answers in retrieved passages"}
+      - {fr: "Autoriser le modèle à répondre « je ne sais pas »", en: "Letting the model answer \"I don't know\""}
+      - {fr: "Mesurer la fidélité sur un jeu de test avant la mise en production", en: "Measuring faithfulness on a test set before going to production"}
+    answers: [1, 2, 3]
+    explain:
+      fr: "On limite les hallucinations en ancrant la réponse dans des sources vérifiables, en laissant le modèle s'abstenir, et en mesurant le résultat. Une température plus haute augmente plutôt le risque. Vocabulaire : ancrer (to ground), s'abstenir (to abstain), mise en production (going to production)."
+      en: "You limit hallucinations by grounding the answer in verifiable sources, letting the model abstain, and measuring the result. A higher temperature tends to raise the risk."
+
+  - key: llm-07
+    topic: llm-rag
+    kind: mcq
+    difficulty: 2
+    source_url: https://github.com/amitshekhariitbhu/ai-engineering-interview-questions
+    prompt:
+      fr: "Comment fonctionne LoRA (Low-Rank Adaptation) ?"
+      en: "How does LoRA (Low-Rank Adaptation) work?"
+    choices:
+      - {fr: "Il compresse le modèle en 4 bits sans aucun entraînement", en: "It compresses the model to 4 bits with no training at all"}
+      - {fr: "Il réentraîne tous les poids du modèle sur de nouvelles données", en: "It retrains all the model weights on new data"}
+      - {fr: "Il remplace le tokenizer par un tokenizer plus petit", en: "It replaces the tokenizer with a smaller tokenizer"}
+      - {fr: "Il gèle les poids d'origine et entraîne de petites matrices ajoutées", en: "It freezes the original weights and trains small added matrices"}
+    answer: 3
+    explain:
+      fr: "Beaucoup moins de paramètres à entraîner, donc moins de mémoire GPU, et l'adaptateur se range à part du modèle de base. Vocabulaire : poids (weights), geler (to freeze), rang faible (low rank)."
+      en: "Far fewer parameters to train, so less GPU memory, and the adapter is stored separately from the base model."
+
+  - key: llm-08
+    topic: llm-rag
+    kind: short
+    difficulty: 2
+    source_url: https://github.com/amitshekhariitbhu/ai-engineering-interview-questions
+    prompt:
+      fr: "Qu'est-ce qu'une injection de prompt (prompt injection) ? Citez une défense."
+      en: "What is prompt injection? Name one defence."
+    model_answer:
+      fr: "C'est une entrée (message utilisateur ou contenu récupéré, comme une page web ou un document) qui contient des instructions cherchant à détourner le modèle de ses consignes. Défenses : séparer clairement instructions et données, limiter les outils et permissions du modèle, valider ou filtrer les sorties, demander une validation humaine pour les actions sensibles, et tester avec du red teaming."
+      en: "It is an input (a user message or retrieved content such as a web page or document) containing instructions that try to pull the model away from its rules. Defences: clearly separate instructions from data, limit the model's tools and permissions, validate or filter outputs, require human approval for sensitive actions, and test with red teaming."
+
+  - key: llm-09
+    topic: llm-rag
+    kind: mcq
+    difficulty: 1
+    prompt:
+      fr: "Que représente la fenêtre de contexte (context window) d'un LLM ?"
+      en: "What does an LLM's context window represent?"
+    choices:
+      - {fr: "La taille totale des données utilisées pour l'entraînement", en: "The total size of the data used for training"}
+      - {fr: "Le nombre de langues que le modèle sait comprendre et écrire", en: "The number of languages the model can understand and write"}
+      - {fr: "Le nombre maximal de tokens traités en une fois, entrée et sortie", en: "The maximum number of tokens handled at once, input and output"}
+      - {fr: "Le temps maximal de réponse accepté par l'application", en: "The maximum response time accepted by the application"}
+    answer: 2
+    explain:
+      fr: "Tout ce qui dépasse la fenêtre est ignoré ou doit être résumé ou récupéré à la demande. Un contexte long coûte aussi plus cher et plus de latence."
+      en: "Anything beyond the window is ignored or must be summarised or retrieved on demand. A long context also costs more and adds latency."
+
+  - key: llm-10
+    topic: llm-rag
+    kind: mcq
+    difficulty: 2
+    source_url: https://github.com/KalyanKS-NLP/RAG-Interview-Questions-and-Answers-Hub
+    prompt:
+      fr: "Lesquelles de ces affirmations sur BM25 sont vraies ?"
+      en: "Which of these statements about BM25 are true?"
+    choices:
+      - {fr: "Il classe les documents selon la fréquence des mots de la requête", en: "It ranks documents by how often the query words appear"}
+      - {fr: "Il trouve un document qui n'emploie que des synonymes", en: "It finds a document that uses only synonyms"}
+      - {fr: "Il ne demande aucun entraînement de modèle", en: "It needs no model training"}
+      - {fr: "Il tient compte de la longueur du document (normalisation)", en: "It accounts for document length (normalisation)"}
+    answers: [0, 2, 3]
+    explain:
+      fr: "BM25 est une fonction de score lexicale : plus un mot rare de la requête apparaît dans un document, plus le score est haut, avec une correction pour la longueur du document. Elle ne comprend pas les synonymes (c'est le rôle des embeddings) et ne s'entraîne pas. Vocabulaire : fréquence du terme (TF), fréquence inverse de document (IDF), lexical = basé sur les mots exacts."
+      en: "BM25 is a lexical scoring function: the more a rare query word appears in a document, the higher the score, with a correction for document length. It does not understand synonyms (that is what embeddings do) and needs no training."
+
+  - key: llm-11
+    topic: llm-rag
+    kind: mcq
+    difficulty: 2
+    source_url: https://github.com/KalyanKS-NLP/RAG-Interview-Questions-and-Answers-Hub
+    prompt:
+      fr: "Dans un bi-encoder, comment compare-t-on la question et un document ?"
+      en: "In a bi-encoder, how are the query and a document compared?"
+    choices:
+      - {fr: "Le modèle lit les deux textes ensemble et renvoie un score", en: "The model reads both texts together and returns a score"}
+      - {fr: "Chaque texte devient un vecteur, puis on compare les vecteurs", en: "Each text becomes a vector, then the vectors are compared"}
+      - {fr: "On compte simplement les mots communs aux deux textes", en: "You simply count the words common to both texts"}
+      - {fr: "Un LLM rédige une réponse que l'on compare au document", en: "An LLM writes an answer that is compared with the document"}
+    answer: 1
+    explain:
+      fr: "Chaque texte est encodé séparément en un vecteur (embedding) ; on compare ensuite les vecteurs, par exemple avec la similarité cosinus. Les vecteurs des documents peuvent être calculés à l'avance, d'où la rapidité. La première proposition décrit le cross-encoder."
+      en: "Each text is encoded separately into a vector (embedding); the vectors are then compared, for example with cosine similarity. Document vectors can be computed in advance, hence the speed. The first option describes the cross-encoder."
+
+  # ---------------------------------------------------------------- Evaluation
+  - key: ev-01
+    topic: evaluation
+    kind: mcq
+    difficulty: 2
+    source_url: https://github.com/KalyanKS-NLP/RAG-Interview-Questions-and-Answers-Hub
+    prompt:
+      fr: "Dans l'évaluation d'un système RAG, que mesure la fidélité (faithfulness) ?"
+      en: "In evaluating a RAG system, what does faithfulness measure?"
+    choices:
+      - {fr: "La vitesse à laquelle la recherche trouve les passages", en: "The speed at which retrieval finds the passages"}
+      - {fr: "Le nombre de documents présents dans l'index de recherche", en: "The number of documents in the search index"}
+      - {fr: "La longueur moyenne des réponses générées par le modèle", en: "The average length of the answers generated by the model"}
+      - {fr: "Si la réponse est appuyée par les passages récupérés", en: "Whether the answer is supported by the retrieved passages"}
+    answer: 3
+    explain:
+      fr: "Une réponse peut être fluide et pertinente mais non fidèle si elle affirme des choses absentes des sources."
+      en: "An answer can be fluent and relevant but unfaithful if it states things that are absent from the sources."
+
+  - key: ev-02
+    topic: evaluation
+    kind: mcq
+    difficulty: 2
+    source_url: https://github.com/amitshekhariitbhu/ai-engineering-interview-questions
+    prompt:
+      fr: "Lesquelles de ces affirmations sont des limites connues de l'évaluation par un LLM juge (LLM-as-a-judge) ?"
+      en: "Which of these statements are known limitations of LLM-as-a-judge evaluation?"
+    choices:
+      - {fr: "Il peut favoriser les réponses les plus longues", en: "It can favour the longest answers"}
+      - {fr: "Son verdict dépend de l'ordre de présentation des réponses", en: "Its verdict depends on the order the answers are shown in"}
+      - {fr: "Il préfère souvent les réponses de sa propre famille de modèles", en: "It often prefers answers from its own model family"}
+      - {fr: "Il exige un fine-tuning dédié pour chaque nouvelle tâche", en: "It requires dedicated fine-tuning for every new task"}
+    answers: [0, 1, 2]
+    explain:
+      fr: "Ce sont trois biais documentés (Zheng et al., 2023) : longueur, position et auto-préférence. Leur force dépend du juge : dans l'étude, un juge fort était bien moins trompé par des réponses gonflées qu'un juge plus faible. On les limite avec une grille de notation claire, l'ordre des réponses mélangé et un échantillon vérifié par des humains. Un juge s'utilise généralement avec un simple prompt, sans fine-tuning. Vocabulaire : biais de position, grille de notation (rubric)."
+      en: "These are three documented biases (Zheng et al., 2023): length, position and self-preference. Their strength depends on the judge: in the study, a strong judge was far less fooled by padded answers than a weaker one. You limit them with a clear rubric, shuffled answer order and a sample checked by humans. A judge is usually used with a plain prompt, with no fine-tuning."
+
+  - key: ev-03
+    topic: evaluation
+    kind: mcq
+    difficulty: 2
+    source_url: https://github.com/KalyanKS-NLP/RAG-Interview-Questions-and-Answers-Hub
+    prompt:
+      fr: "Que mesure le Recall@k pour un moteur de recherche dans un système RAG ?"
+      en: "What does Recall@k measure for the retriever in a RAG system?"
+    choices:
+      - {fr: "La part des k premiers résultats qui sont pertinents", en: "The share of the top k results that are relevant"}
+      - {fr: "Part des documents pertinents trouvés dans les k premiers", en: "The share of relevant documents found among the top k"}
+      - {fr: "Le temps moyen nécessaire pour récupérer k documents", en: "The average time needed to retrieve k documents"}
+      - {fr: "Le nombre de tokens contenus dans les k documents", en: "The number of tokens contained in the k documents"}
+    answer: 1
+    explain:
+      fr: "La première proposition est la précision@k. Rappel@k : a-t-on trouvé ce qu'il fallait ? Précision@k : ce qu'on a trouvé est-il utile ?"
+      en: "The first option is precision@k. Recall@k: did we find what we needed? Precision@k: is what we found useful?"
+
+  - key: ev-04
+    topic: evaluation
+    kind: short
+    difficulty: 3
+    prompt:
+      fr: "Comment prouver à un client qu'un système d'IA est assez bon pour être mis en production ?"
+      en: "How would you prove to a client that an AI system is good enough for production?"
+    model_answer:
+      fr: "Définir avec le client ce que veut dire « bon » (métriques liées au besoin métier et seuils acceptables). Construire un jeu d'évaluation représentatif, avec des cas difficiles, relu par des experts métier. Mesurer une base de comparaison (règles simples ou processus actuel), puis le système. Présenter les résultats avec les erreurs typiques et leur coût. Prévoir un suivi en production (échantillons relus, retours utilisateurs, dérive) et un plan en cas de dégradation."
+      en: "Agree with the client what \"good\" means (metrics tied to the business need and acceptable thresholds). Build a representative evaluation set, including hard cases, reviewed by domain experts. Measure a baseline (simple rules or the current process), then the system. Show results with typical errors and their cost. Plan production monitoring (reviewed samples, user feedback, drift) and a fallback if quality drops."
+
+  - key: ev-05
+    topic: evaluation
+    kind: mcq
+    difficulty: 2
+    source_url: https://github.com/KalyanKS-NLP/RAG-Interview-Questions-and-Answers-Hub
+    prompt:
+      fr: "Lesquelles de ces mesures servent à évaluer un système RAG ?"
+      en: "Which of these measures are used to evaluate a RAG system?"
+    choices:
+      - {fr: "La fidélité (faithfulness) de la réponse aux passages", en: "Faithfulness of the answer to the passages"}
+      - {fr: "Le nombre de couches du modèle de langage", en: "The number of layers of the language model"}
+      - {fr: "Le rappel du contexte (context recall)", en: "Context recall"}
+      - {fr: "La pertinence de la réponse (response relevancy)", en: "Response relevancy"}
+    answers: [0, 2, 3]
+    explain:
+      fr: "Fidélité : la réponse s'appuie-t-elle sur les passages ? Rappel du contexte : les passages utiles ont-ils été retrouvés ? Pertinence de la réponse : répond-elle à la question ? On mesure donc à la fois la recherche et la génération. Le nombre de couches décrit le modèle, pas la qualité du système."
+      en: "Faithfulness: is the answer based on the passages? Context recall: were the useful passages retrieved? Response relevancy: does it answer the question? Retrieval and generation are both measured. The number of layers describes the model, not the quality of the system."
+
+  - key: ev-06
+    topic: evaluation
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Que mesure le MRR (Mean Reciprocal Rank) d'un moteur de recherche ?"
+      en: "What does the MRR (Mean Reciprocal Rank) of a search engine measure?"
+    choices:
+      - {fr: "La moyenne de 1 / rang du premier résultat pertinent", en: "The average of 1 / rank of the first relevant result"}
+      - {fr: "Le nombre moyen de résultats pertinents par requête", en: "The average number of relevant results per query"}
+      - {fr: "Le temps de réponse moyen du moteur de recherche", en: "The average response time of the search engine"}
+      - {fr: "La part des requêtes qui ne renvoient aucun résultat", en: "The share of queries that return no result"}
+    answer: 0
+    explain:
+      fr: "Si le premier bon résultat est en 1re position, on compte 1 ; en 2e, 1/2 ; en 4e, 1/4. On fait la moyenne sur toutes les requêtes : un MRR élevé veut dire que le bon résultat est tôt dans la liste. Vocabulaire : rang (rank), requête (query)."
+      en: "If the first good result is at position 1, count 1; at 2, 1/2; at 4, 1/4. Average over all queries: a high MRR means the good result comes early in the list."
+
+  # ---------------------------------------------------------------- Agents
+  - key: ag-01
+    topic: agents
+    kind: mcq
+    difficulty: 1
+    source_url: https://github.com/amitshekhariitbhu/ai-engineering-interview-questions
+    prompt:
+      fr: "En quoi un agent IA diffère-t-il d'un simple appel à un LLM ?"
+      en: "How does an AI agent differ from a single LLM call?"
+    choices:
+      - {fr: "Il ne produit jamais de texte, seulement des actions", en: "It never produces text, only actions"}
+      - {fr: "Il boucle : choisit des outils, observe, continue jusqu'au bout", en: "It loops: picks tools, observes, continues until done"}
+      - {fr: "Il utilise toujours un modèle plus gros qu'un appel simple", en: "It always uses a bigger model than a single call"}
+      - {fr: "Il n'a besoin d'aucun prompt pour fonctionner", en: "It needs no prompt to work"}
+    answer: 1
+    explain:
+      fr: "Un appel simple donne une réponse en une fois. Un agent alterne réflexion, appel d'outil et observation. Plus de souplesse, mais plus d'erreurs possibles et de coût."
+      en: "A single call gives one answer. An agent alternates reasoning, tool calls and observations. More flexibility, but more possible errors and cost."
+
+  - key: ag-02
+    topic: agents
+    kind: mcq
+    difficulty: 2
+    source_url: https://github.com/amitshekhariitbhu/ai-engineering-interview-questions
+    prompt:
+      fr: "Que désigne l'architecture d'agent ReAct ?"
+      en: "What does the ReAct agent architecture refer to?"
+    choices:
+      - {fr: "Une méthode d'entraînement par apprentissage par renforcement", en: "A training method based on reinforcement learning"}
+      - {fr: "Un format de stockage pour les bases de données vectorielles", en: "A storage format for vector databases"}
+      - {fr: "Une bibliothèque JavaScript pour construire des interfaces", en: "A JavaScript library for building interfaces"}
+      - {fr: "L'alternance de raisonnement et d'actions avec des outils", en: "Alternating reasoning and actions with tools"}
+    answer: 3
+    explain:
+      fr: "Le modèle écrit une pensée, choisit une action, lit le résultat, puis recommence. Le nom vient de Reason + Act."
+      en: "The model writes a thought, chooses an action, reads the result, then repeats. The name comes from Reason + Act."
+
+  # ---------------------------------------------------------------- Software
+  - key: sw-01
+    topic: software
+    kind: mcq
+    difficulty: 1
+    prompt:
+      fr: |-
+        Que renvoie cette requête SQL ?
+
+        SELECT dept, COUNT(*)
+        FROM emp
+        GROUP BY dept
+        HAVING COUNT(*) > 5
+      en: |-
+        What does this SQL query return?
+
+        SELECT dept, COUNT(*)
+        FROM emp
+        GROUP BY dept
+        HAVING COUNT(*) > 5
+    choices:
+      - {fr: "Les 5 premiers départements classés par nombre d'employés", en: "The first 5 departments ranked by number of employees"}
+      - {fr: "Les départements de plus de 5 employés, avec leur effectif", en: "Departments with more than 5 employees, with their headcount"}
+      - {fr: "Une erreur, car HAVING exige un WHERE avant lui", en: "An error, because HAVING requires a WHERE before it"}
+      - {fr: "Les employés dont l'ancienneté dépasse 5 ans, par département", en: "Employees with more than 5 years of seniority, by department"}
+    answer: 1
+    explain:
+      fr: |-
+        Lecture de la requête : sélectionne le département et le nombre de lignes (COUNT(*)), depuis la table emp (employés), regroupées par département (GROUP BY), en ne gardant que les groupes de plus de 5 lignes (HAVING).
+        WHERE filtre les lignes avant le regroupement ; HAVING filtre les groupes après le GROUP BY. Vocabulaire : regroupement (GROUP BY), effectif (headcount), clause (clause).
+      en: |-
+        Reading the query: select the department and the number of rows (COUNT(*)), from the emp table (employees), grouped by department (GROUP BY), keeping only groups of more than 5 rows (HAVING).
+        WHERE filters rows before grouping; HAVING filters groups after GROUP BY.
+
+  - key: sw-02
+    topic: software
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Quelle méthode HTTP n'est pas idempotente par définition ?"
+      en: "Which HTTP method is not idempotent by definition?"
+    choices:
+      - {fr: "GET", en: "GET"}
+      - {fr: "PUT", en: "PUT"}
+      - {fr: "DELETE", en: "DELETE"}
+      - {fr: "POST", en: "POST"}
+    answer: 3
+    explain:
+      fr: "Répéter GET, PUT ou DELETE donne le même état final. Répéter POST peut créer plusieurs ressources, d'où l'usage de clés d'idempotence pour les paiements."
+      en: "Repeating GET, PUT or DELETE leaves the same final state. Repeating POST can create several resources, hence idempotency keys for payments."
+
+  - key: sw-03
+    topic: software
+    kind: mcq
+    difficulty: 2
+    source_url: https://github.com/amitshekhariitbhu/ai-engineering-interview-questions
+    prompt:
+      fr: "Que surveiller en priorité pour une application LLM en production ?"
+      en: "What should you monitor first for an LLM application in production?"
+    choices:
+      - {fr: "Seulement la température du processeur du serveur", en: "Only the temperature of the server processor"}
+      - {fr: "Rien, car un LLM ne change jamais une fois déployé", en: "Nothing, since an LLM never changes once deployed"}
+      - {fr: "Seulement le nombre de lignes de code et de commits", en: "Only the number of lines of code and commits"}
+      - {fr: "Latence, coût en tokens, erreurs, qualité des réponses", en: "Latency, token cost, errors, answer quality"}
+    answer: 3
+    explain:
+      fr: "Les prompts, les données et les versions du modèle changent : la qualité peut baisser sans erreur visible, d'où le contrôle d'échantillons."
+      en: "Prompts, data and model versions change: quality can drop without a visible error, hence sampling and review."
+
+  - key: sw-04
+    topic: software
+    kind: mcq
+    difficulty: 1
+    prompt:
+      fr: "À quoi sert principalement l'intégration continue (CI) ?"
+      en: "What is continuous integration (CI) mainly for?"
+    choices:
+      - {fr: "Remplacer un outil de contrôle de version comme Git", en: "Replacing a version control tool such as Git"}
+      - {fr: "Tester automatiquement chaque changement de code poussé", en: "Automatically testing each change to spot regressions"}
+      - {fr: "Accélérer le processeur de la machine qui exécute le code", en: "Speeding up the processor of the machine running the code"}
+      - {fr: "Rédiger la documentation du projet à partir du code", en: "Writing the project documentation from the code"}
+    answer: 1
+    explain:
+      fr: "CI = vérifier chaque changement automatiquement. CD (déploiement continu) = publier automatiquement après les vérifications."
+      en: "CI = check every change automatically. CD (continuous delivery or deployment) = release automatically after the checks."
+
+  - key: sw-05
+    topic: software
+    kind: mcq
+    difficulty: 1
+    prompt:
+      fr: "Quelle jointure SQL garde toutes les lignes de la table de gauche, même sans correspondance dans la table de droite ?"
+      en: "Which SQL join keeps all rows of the left table, even without a match in the right table?"
+    choices:
+      - {fr: "INNER JOIN", en: "INNER JOIN"}
+      - {fr: "CROSS JOIN", en: "CROSS JOIN"}
+      - {fr: "LEFT JOIN", en: "LEFT JOIN"}
+      - {fr: "NATURAL JOIN", en: "NATURAL JOIN"}
+    answer: 2
+    explain:
+      fr: "LEFT JOIN (jointure externe gauche) garde toutes les lignes de gauche et met NULL pour les colonnes de droite quand il n'y a pas de correspondance. INNER JOIN (jointure interne) ne garde que les lignes qui ont une correspondance des deux côtés."
+      en: "LEFT JOIN (left outer join) keeps every left row and puts NULL in the right-hand columns when there is no match. INNER JOIN keeps only rows that match on both sides."
+
+  - key: sw-06
+    topic: software
+    kind: mcq
+    difficulty: 1
+    prompt:
+      fr: "Lesquels de ces codes de statut HTTP signalent une erreur du côté client (famille 4xx) ?"
+      en: "Which of these HTTP status codes signal a client-side error (4xx family)?"
+    choices:
+      - {fr: "400 Bad Request (requête incorrecte)", en: "400 Bad Request"}
+      - {fr: "401 Unauthorized (non authentifié)", en: "401 Unauthorized"}
+      - {fr: "500 Internal Server Error (erreur interne du serveur)", en: "500 Internal Server Error"}
+      - {fr: "404 Not Found (ressource introuvable)", en: "404 Not Found"}
+    answers: [0, 1, 3]
+    explain:
+      fr: "4xx = la requête du client est en cause (mal formée, non authentifiée, ressource inexistante). 5xx = le serveur a échoué. 2xx = succès, 3xx = redirection."
+      en: "4xx = the client's request is at fault (malformed, unauthenticated, missing resource). 5xx = the server failed. 2xx = success, 3xx = redirection."
+
+  # ---------------------------------------------------------------- Logic
+  - key: lg-01
+    topic: logic
+    kind: mcq
+    difficulty: 1
+    prompt:
+      fr: "Quel est le terme suivant de la suite 2, 6, 12, 20, 30, … ?"
+      en: "What is the next term of the sequence 2, 6, 12, 20, 30, ...?"
+    choices:
+      - {fr: "36", en: "36"}
+      - {fr: "40", en: "40"}
+      - {fr: "42", en: "42"}
+      - {fr: "44", en: "44"}
+    answer: 2
+    explain:
+      fr: "Les écarts sont 4, 6, 8, 10, donc le suivant est 12 : 30 + 12 = 42. Ce sont aussi les produits n(n+1)."
+      en: "The gaps are 4, 6, 8, 10, so the next is 12: 30 + 12 = 42. They are also the products n(n+1)."
+
+  - key: lg-02
+    topic: logic
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Une batte et une balle coûtent 1,10 € ensemble. La batte coûte 1 € de plus que la balle. Combien coûte la balle ?"
+      en: "A bat and a ball cost 1.10 EUR together. The bat costs 1 EUR more than the ball. How much does the ball cost?"
+    choices:
+      - {fr: "0,10 €", en: "0.10 EUR"}
+      - {fr: "0,05 €", en: "0.05 EUR"}
+      - {fr: "0,15 €", en: "0.15 EUR"}
+      - {fr: "0,50 €", en: "0.50 EUR"}
+    answer: 1
+    explain:
+      fr: "Si la balle coûte b, la batte coûte b + 1 et b + (b + 1) = 1,10, donc b = 0,05 €. La réponse intuitive de 0,10 € est fausse."
+      en: "If the ball costs b, the bat costs b + 1 and b + (b + 1) = 1.10, so b = 0.05 EUR. The intuitive answer of 0.10 EUR is wrong."
+
+  - key: lg-03
+    topic: logic
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Si 5 machines fabriquent 5 pièces en 5 minutes, combien de temps faut-il à 100 machines pour fabriquer 100 pièces ?"
+      en: "If 5 machines make 5 widgets in 5 minutes, how long do 100 machines take to make 100 widgets?"
+    choices:
+      - {fr: "100 minutes", en: "100 minutes"}
+      - {fr: "20 minutes", en: "20 minutes"}
+      - {fr: "5 minutes", en: "5 minutes"}
+      - {fr: "1 minute", en: "1 minute"}
+    answer: 2
+    explain:
+      fr: "Chaque machine fabrique une pièce en 5 minutes. 100 machines en parallèle fabriquent 100 pièces en 5 minutes."
+      en: "Each machine makes one widget in 5 minutes. 100 machines in parallel make 100 widgets in 5 minutes."
+
+  # ---------------------------------------------------------------- Git
+  - key: gt-01
+    topic: git
+    kind: mcq
+    difficulty: 1
+    prompt:
+      fr: "Quelle est la différence entre git fetch et git pull ?"
+      en: "What is the difference between git fetch and git pull?"
+    choices:
+      - {fr: "fetch envoie vos commits au dépôt distant, et pull les récupère ensuite", en: "fetch sends your commits to the remote repository, and pull retrieves them afterwards"}
+      - {fr: "fetch télécharge sans modifier votre branche, pull intègre en plus", en: "fetch downloads without changing your branch, pull also integrates"}
+      - {fr: "fetch ne concerne que les tags, tandis que pull ne concerne que les branches", en: "fetch only concerns tags, whereas pull only concerns branches"}
+      - {fr: "Il n'y a aucune différence : pull est un ancien nom de la commande fetch", en: "There is no difference: pull is an old name for the fetch command"}
+    answer: 1
+    explain:
+      fr: |-
+        fetch télécharge les nouveaux commits et met à jour les branches distantes (par exemple origin/main) sans toucher à votre branche de travail. pull = fetch + intégration (merge par défaut, ou rebase avec --rebase).
+        Conseil : un fetch d'abord permet de regarder ce qui arrive avant de l'intégrer. Vocabulaire : dépôt distant (remote), intégrer (merge).
+      en: |-
+        fetch downloads the new commits and updates the remote branches (for example origin/main) without touching your working branch. pull = fetch + integration (merge by default, or rebase with --rebase).
+        Tip: fetching first lets you look at what is coming before integrating it.
+
+  - key: gt-02
+    topic: git
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Pour intégrer une branche dans une autre, quelle affirmation sur git rebase, comparé à git merge, est exacte ?"
+      en: "To integrate one branch into another, which statement about git rebase, compared with git merge, is correct?"
+    choices:
+      - {fr: "rebase rejoue vos commits sur la cible : l'historique est réécrit et linéaire", en: "rebase replays your commits on the target: history is rewritten and linear"}
+      - {fr: "rebase garde les commits intacts et ajoute un commit de fusion, comme merge", en: "rebase keeps the commits intact and adds a merge commit, like merge"}
+      - {fr: "rebase supprime les commits de la branche d'origine sur le dépôt distant", en: "rebase deletes the commits of the original branch on the remote repository"}
+      - {fr: "rebase fonctionne seulement si les deux branches n'ont aucun fichier commun", en: "rebase only works if the two branches have no file in common"}
+    answer: 0
+    explain:
+      fr: |-
+        rebase reprend vos commits et les rejoue au-dessus de la branche cible : ils reçoivent de nouveaux identifiants, donc l'historique est réécrit, mais il devient linéaire. merge conserve l'historique tel quel et ajoute un commit de fusion.
+        Règle : ne pas rebaser des commits déjà publiés et partagés, sinon vos collègues se retrouvent avec des historiques divergents. Vocabulaire : réécrire l'historique (rewrite history), commit de fusion (merge commit).
+      en: |-
+        rebase takes your commits and replays them on top of the target branch: they get new identifiers, so history is rewritten, but it becomes linear. merge keeps history as it is and adds a merge commit.
+        Rule: do not rebase commits that are already published and shared, or your colleagues end up with diverging histories.
+
+  - key: gt-03
+    topic: git
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Un commit défectueux est déjà poussé sur la branche main partagée. Quelle est la solution la plus sûre ?"
+      en: "A faulty commit has already been pushed to the shared main branch. What is the safest fix?"
+    choices:
+      - {fr: "git reset --hard sur l'ancien commit, puis git push --force", en: "git reset --hard to the old commit, then git push --force"}
+      - {fr: "git revert du commit : un nouveau commit annule ses effets", en: "git revert of the commit: a new commit undoes its effects"}
+      - {fr: "Supprimer le dossier .git puis recréer entièrement le dépôt", en: "Delete the .git folder and then recreate the repository entirely"}
+      - {fr: "git commit --amend sur le commit publié, puis git push --force", en: "git commit --amend on the published commit, then git push --force"}
+    answer: 1
+    explain:
+      fr: |-
+        revert ajoute un commit inverse : l'historique partagé n'est pas modifié et personne n'est perturbé.
+        reset --hard ou amend suivis d'un push --force réécrivent l'historique partagé : les collègues qui ont déjà récupéré ces commits se retrouvent avec des conflits. Vocabulaire : annuler (revert), pousser (push), pousser de force (force push).
+      en: |-
+        revert adds an inverse commit: the shared history is not modified and nobody is disturbed.
+        reset --hard or amend followed by push --force rewrite shared history: colleagues who already pulled those commits end up with conflicts.
+
+  - key: gt-04
+    topic: git
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Lesquels de ces éléments ne doivent PAS être versionnés dans Git (à mettre dans .gitignore ou à stocker ailleurs) ?"
+      en: "Which of these should NOT be versioned in Git (put in .gitignore or stored elsewhere)?"
+    choices:
+      - {fr: "Un fichier .env contenant des clés d'API", en: "A .env file containing API keys"}
+      - {fr: "Le fichier requirements.txt", en: "The requirements.txt file"}
+      - {fr: "Le dossier venv/ de l'environnement virtuel", en: "The venv/ folder of the virtual environment"}
+      - {fr: "Les tests unitaires du projet", en: "The project's unit tests"}
+      - {fr: "Des poids de modèle de plusieurs gigaoctets", en: "Model weights of several gigabytes"}
+    answers: [0, 2, 4]
+    explain:
+      fr: |-
+        Les secrets ne vont jamais dans Git : même supprimés plus tard, ils restent dans l'historique. Le dossier venv/ se recrée à partir de requirements.txt, donc on ne le versionne pas. Les gros fichiers (poids, jeux de données) ralentissent le dépôt : on utilise Git LFS, DVC ou un stockage d'objets.
+        requirements.txt et les tests doivent au contraire être versionnés. Vocabulaire : secret (secret), environnement virtuel (virtual environment).
+      en: |-
+        Secrets never go in Git: even if deleted later, they stay in the history. venv/ is recreated from requirements.txt, so it is not versioned. Large files (weights, datasets) slow the repository down: use Git LFS, DVC or object storage.
+        requirements.txt and the tests, on the other hand, must be versioned.
+
+  - key: gt-05
+    topic: git
+    kind: mcq
+    difficulty: 1
+    prompt:
+      fr: "À quoi sert git stash ?"
+      en: "What is git stash for?"
+    choices:
+      - {fr: "Supprimer définitivement tous les changements non commités du répertoire", en: "Permanently delete all uncommitted changes from the directory"}
+      - {fr: "Mettre de côté les changements non commités et nettoyer le répertoire", en: "Set aside uncommitted changes and clean the working directory"}
+      - {fr: "Publier la branche courante sur le dépôt distant, pour toute l'équipe", en: "Publish the current branch to the remote repository for everyone"}
+      - {fr: "Créer un tag de version sur le dernier commit de la branche main", en: "Create a version tag on the latest commit of the main branch"}
+    answer: 1
+    explain:
+      fr: "git stash range vos modifications non commitées dans une pile et nettoie le répertoire de travail ; git stash pop les ré-applique. Utile pour changer de branche sans commiter un travail à moitié fini. Vocabulaire : pile (stack), répertoire de travail (working directory)."
+      en: "git stash puts your uncommitted modifications on a stack and cleans the working directory; git stash pop re-applies them. Useful to switch branches without committing half-finished work."
+
+  # ---------------------------------------------------------------- Tests and CI/CD
+  - key: ci-01
+    topic: tests-ci
+    kind: mcq
+    difficulty: 1
+    prompt:
+      fr: "Quelle est la différence principale entre un test unitaire et un test d'intégration ?"
+      en: "What is the main difference between a unit test and an integration test?"
+    choices:
+      - {fr: "L'unitaire teste toute l'application en production, l'intégration une seule fonction", en: "The unit test tests the whole application in production, the integration test a single function"}
+      - {fr: "L'unitaire teste une unité isolée, l'intégration plusieurs composants ensemble", en: "The unit test tests an isolated unit, the integration test several components together"}
+      - {fr: "L'unitaire est écrit par les utilisateurs, l'intégration par les développeurs", en: "The unit test is written by the users, the integration test by the developers"}
+      - {fr: "Il n'y en a pas : ce sont deux noms pour exactement le même test", en: "There is none: they are two names for exactly the same test"}
+    answer: 1
+    explain:
+      fr: |-
+        Un test unitaire vérifie une petite unité (une fonction) isolée de ses dépendances ; il est rapide. Un test d'intégration vérifie que plusieurs composants fonctionnent ensemble (par exemple l'API et la base de données).
+        Pyramide des tests : beaucoup de tests unitaires, moins de tests d'intégration, peu de tests de bout en bout (E2E, end-to-end).
+      en: |-
+        A unit test checks a small unit (a function) isolated from its dependencies; it is fast. An integration test checks that several components work together (for example the API and the database).
+        Test pyramid: many unit tests, fewer integration tests, few end-to-end (E2E) tests.
+
+  - key: ci-02
+    topic: tests-ci
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "À quoi sert un mock (objet simulé) dans un test ?"
+      en: "What is a mock (simulated object) used for in a test?"
+    choices:
+      - {fr: "Mesurer la couverture de code de tout le projet", en: "Measure the code coverage of the whole project"}
+      - {fr: "Remplacer une dépendance, comme une API de LLM, par un faux", en: "Replace a dependency, such as an LLM API, with a fake"}
+      - {fr: "Accélérer l'exécution du code une fois en production", en: "Speed up the execution of the code once in production"}
+      - {fr: "Générer automatiquement des données d'entraînement aléatoires", en: "Automatically generate random training data"}
+    answer: 1
+    explain:
+      fr: |-
+        Un mock remplace une dépendance externe (API de LLM, base de données, réseau) par un faux dont vous contrôlez les réponses : le test est rapide, déterministe et ne coûte rien.
+        Piège : un mock trop permissif peut cacher des bugs ; on complète par des tests d'intégration avec le vrai service. Vocabulaire : dépendance (dependency), déterministe (deterministic).
+      en: |-
+        A mock replaces an external dependency (LLM API, database, network) with a fake whose answers you control: the test is fast, deterministic and free.
+        Pitfall: an overly permissive mock can hide bugs; complete it with integration tests against the real service.
+
+  - key: ci-03
+    topic: tests-ci
+    kind: mcq
+    difficulty: 1
+    prompt:
+      fr: "Que fait l'intégration continue (CI) à chaque push ou pull request ?"
+      en: "What does continuous integration (CI) do on each push or pull request?"
+    choices:
+      - {fr: "Elle déploie directement en production sans exécuter de test", en: "It deploys straight to production without running any test"}
+      - {fr: "Elle construit le projet et lance automatiquement les tests", en: "It builds the project and automatically runs the tests"}
+      - {fr: "Elle réécrit le code pour corriger tous les bugs détectés", en: "It rewrites the code to fix all the bugs it detects"}
+      - {fr: "Elle supprime les anciennes branches du dépôt distant", en: "It deletes the old branches of the remote repository"}
+    answer: 1
+    explain:
+      fr: "La CI exécute automatiquement, à chaque changement, des vérifications (build, tests, linter) et signale vite si quelque chose est cassé. Les outils courants : GitHub Actions, GitLab CI. Vocabulaire : intégration continue (continuous integration), demande de fusion (pull request)."
+      en: "CI automatically runs checks (build, tests, linter) on every change and quickly reports whether something is broken. Common tools: GitHub Actions, GitLab CI."
+
+  - key: ci-04
+    topic: tests-ci
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Quelle est la différence entre livraison continue et déploiement continu ?"
+      en: "What is the difference between continuous delivery and continuous deployment?"
+    choices:
+      - {fr: "Aucune : ce sont deux noms pour la même pratique", en: "None: they are two names for the same practice"}
+      - {fr: "La livraison garde une validation manuelle, le déploiement continu non", en: "Delivery keeps a manual approval step, deployment does not"}
+      - {fr: "La livraison concerne le code, le déploiement continu seulement les données", en: "Delivery concerns the code, continuous deployment only the data"}
+      - {fr: "La livraison continue n'exécute aucun test, le déploiement continu en exécute", en: "Continuous delivery runs no tests, continuous deployment does"}
+    answer: 1
+    explain:
+      fr: |-
+        Livraison continue (continuous delivery) : chaque changement qui passe les tests est prêt à être déployé, mais la mise en production demande un clic ou une validation humaine. Déploiement continu (continuous deployment) : la mise en production est automatique dès que les tests passent.
+        Dans les deux cas, les tests sont exécutés. Le sigle CD désigne l'un ou l'autre selon les équipes.
+      en: |-
+        Continuous delivery: every change that passes the tests is ready to deploy, but going to production needs a click or a human approval. Continuous deployment: going to production is automatic as soon as the tests pass.
+        In both cases the tests run. The acronym CD means one or the other depending on the team.
+
+  - key: ci-05
+    topic: tests-ci
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Lesquelles de ces étapes sont typiques d'un pipeline de CI ?"
+      en: "Which of these steps are typical of a CI pipeline?"
+    choices:
+      - {fr: "Lancer les tests unitaires", en: "Run the unit tests"}
+      - {fr: "Vérifier le style avec un linter (ruff, flake8)", en: "Check the style with a linter (ruff, flake8)"}
+      - {fr: "Construire l'image Docker de l'application", en: "Build the application's Docker image"}
+      - {fr: "Entraîner un LLM de 70 milliards de paramètres à chaque commit", en: "Train a 70-billion-parameter LLM on every commit"}
+    answers: [0, 1, 2]
+    explain:
+      fr: |-
+        Un pipeline de CI enchaîne des étapes rapides : tests, linter (vérificateur de style et d'erreurs courantes), construction de l'image. Il doit durer quelques minutes.
+        Un entraînement lourd ne se lance pas à chaque commit : il se planifie à part (pipeline d'entraînement, déclenché par une décision ou un horaire).
+      en: |-
+        A CI pipeline chains fast steps: tests, linter (a checker for style and common errors), image build. It should take a few minutes.
+        Heavy training is not run on every commit: it is scheduled separately (training pipeline, triggered by a decision or a schedule).
+
+  - key: ci-06
+    topic: tests-ci
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Un test réussit parfois et échoue parfois, sans aucun changement de code. Comment l'appelle-t-on ?"
+      en: "A test sometimes passes and sometimes fails, with no code change. What is it called?"
+    choices:
+      - {fr: "Un test de régression", en: "A regression test"}
+      - {fr: "Un test de bout en bout", en: "An end-to-end test"}
+      - {fr: "Un test instable (flaky)", en: "A flaky test"}
+      - {fr: "Un test de charge", en: "A load test"}
+    answer: 2
+    explain:
+      fr: "Un test instable (flaky test) dépend de quelque chose qui varie : ordre d'exécution, horloge, réseau, graine aléatoire non fixée, ressource partagée. Il faut le corriger (fixer la graine, simuler le temps ou le réseau), car il fait perdre confiance dans la CI. Un test de régression vérifie qu'un ancien bug ne revient pas ; un test de charge mesure le comportement sous un grand trafic."
+      en: "A flaky test depends on something that varies: execution order, clock, network, unseeded randomness, shared resource. Fix it (seed the randomness, fake the time or network), because it destroys trust in CI. A regression test checks that an old bug does not come back; a load test measures behavior under heavy traffic."
+
+  # ---------------------------------------------------------------- Containers and cloud
+  - key: dk-01
+    topic: docker-cloud
+    kind: mcq
+    difficulty: 1
+    prompt:
+      fr: "Quelle est la différence entre une image Docker et un conteneur ?"
+      en: "What is the difference between a Docker image and a container?"
+    choices:
+      - {fr: "L'image est une instance qui s'exécute, le conteneur est son modèle figé", en: "The image is a running instance, the container is its frozen template"}
+      - {fr: "L'image est un modèle figé, le conteneur est une instance qui s'exécute", en: "The image is a frozen template, the container is a running instance"}
+      - {fr: "L'image contient un système d'exploitation complet, le conteneur seulement du code", en: "The image contains a full operating system, the container only code"}
+      - {fr: "Ce sont deux noms pour la même chose, selon l'outil utilisé", en: "They are two names for the same thing, depending on the tool used"}
+    answer: 1
+    explain:
+      fr: |-
+        Une image est un modèle en lecture seule (code, dépendances, configuration), construit à partir d'un Dockerfile. Un conteneur est une instance en cours d'exécution d'une image ; on peut en lancer plusieurs à partir de la même image.
+        Un conteneur partage le noyau du système hôte, contrairement à une machine virtuelle qui embarque un système complet. Vocabulaire : image (image), conteneur (container), machine virtuelle (virtual machine).
+      en: |-
+        An image is a read-only template (code, dependencies, configuration) built from a Dockerfile. A container is a running instance of an image; you can start several from the same image.
+        A container shares the host's kernel, unlike a virtual machine that ships a whole operating system.
+
+  - key: dk-02
+    topic: docker-cloud
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Dans un Dockerfile, quelle instruction définit la commande lancée au démarrage du conteneur ?"
+      en: "In a Dockerfile, which instruction defines the command run when the container starts?"
+    choices:
+      - {fr: "FROM", en: "FROM"}
+      - {fr: "RUN", en: "RUN"}
+      - {fr: "CMD", en: "CMD"}
+      - {fr: "COPY", en: "COPY"}
+    answer: 2
+    explain:
+      fr: |-
+        CMD (ou ENTRYPOINT) définit la commande exécutée au démarrage du conteneur. RUN s'exécute pendant la construction de l'image (par exemple pip install) ; FROM choisit l'image de base ; COPY copie des fichiers dans l'image.
+        Retenir : RUN = construction (build), CMD = démarrage (run).
+      en: |-
+        CMD (or ENTRYPOINT) defines the command run when the container starts. RUN executes during the image build (for example pip install); FROM chooses the base image; COPY copies files into the image.
+        Remember: RUN = build time, CMD = start time.
+
+  - key: dk-03
+    topic: docker-cloud
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Un conteneur écrit un fichier dans son propre système de fichiers, puis il est supprimé. Que devient ce fichier ?"
+      en: "A container writes a file in its own filesystem, then it is deleted. What happens to that file?"
+    choices:
+      - {fr: "Il est perdu, sauf s'il était dans un volume monté", en: "It is lost, unless it was in a mounted volume"}
+      - {fr: "Il est ajouté automatiquement à l'image d'origine", en: "It is automatically added to the original image"}
+      - {fr: "Il est copié automatiquement sur le disque de la machine hôte", en: "It is automatically copied to the host machine's disk"}
+      - {fr: "Il est envoyé au registre d'images avec le conteneur", en: "It is sent to the image registry with the container"}
+    answer: 0
+    explain:
+      fr: |-
+        Les données écrites dans la couche modifiable d'un conteneur disparaissent avec lui. Pour les conserver (base de données, modèles téléchargés), on monte un volume, un dossier géré en dehors du conteneur.
+        L'image n'est jamais modifiée par l'exécution. Vocabulaire : volume (volume), registre d'images (image registry).
+      en: |-
+        Data written in a container's writable layer disappears with it. To keep it (database, downloaded models), mount a volume, a folder managed outside the container.
+        The image is never changed by running.
+
+  - key: dk-04
+    topic: docker-cloud
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Comment fournir une clé d'API à un conteneur de façon sûre ?"
+      en: "How do you give an API key to a container safely?"
+    choices:
+      - {fr: "L'écrire dans le Dockerfile avec ENV, pour qu'elle soit toujours présente", en: "Write it in the Dockerfile with ENV, so that it is always present"}
+      - {fr: "La committer dans le dépôt pour que toute l'équipe la retrouve", en: "Commit it to the repository so that the whole team finds it"}
+      - {fr: "L'injecter à l'exécution (variable d'environnement, gestionnaire de secrets)", en: "Inject it at run time (environment variable, secrets manager)"}
+      - {fr: "L'inclure dans le nom de l'image pour la retrouver facilement", en: "Include it in the image name so it is easy to find"}
+    answer: 2
+    explain:
+      fr: |-
+        Ce qui est écrit dans l'image (ENV, COPY) reste lisible par quiconque obtient l'image (par exemple avec docker history). Un secret doit être fourni à l'exécution : variable d'environnement, ou gestionnaire de secrets du cloud ou de l'orchestrateur.
+        Même idée qu'avec Git : un secret dans le dépôt est exposé. Vocabulaire : secret (secret), variable d'environnement (environment variable).
+      en: |-
+        What is written in the image (ENV, COPY) stays readable by anyone who gets the image (for example with docker history). A secret must be provided at run time: environment variable, or a secrets manager of the cloud or orchestrator.
+        Same idea as with Git: a secret in the repository is exposed.
+
+  - key: dk-05
+    topic: docker-cloud
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Une équipe loue des machines virtuelles brutes et gère elle-même le système d'exploitation. De quel modèle de cloud s'agit-il ?"
+      en: "A team rents raw virtual machines and manages the operating system itself. Which cloud model is this?"
+    choices:
+      - {fr: "SaaS (logiciel en tant que service, comme Gmail)", en: "SaaS (software as a service, like Gmail)"}
+      - {fr: "PaaS (plateforme en tant que service, comme Heroku)", en: "PaaS (platform as a service, like Heroku)"}
+      - {fr: "IaaS (infrastructure en tant que service)", en: "IaaS (infrastructure as a service)"}
+      - {fr: "FaaS (fonction en tant que service, comme Lambda)", en: "FaaS (function as a service, like Lambda)"}
+    answer: 2
+    explain:
+      fr: |-
+        IaaS : on loue de l'infrastructure (machines virtuelles, réseau, disques) et on gère le système et au-dessus (exemple : une instance EC2 d'AWS). PaaS : on déploie son code sur une plateforme qui gère les serveurs. FaaS : on fournit des fonctions exécutées à la demande (AWS Lambda). SaaS : on utilise un logiciel prêt à l'emploi (Gmail).
+        Plus on monte (IaaS vers SaaS), moins on gère soi-même.
+      en: |-
+        IaaS: you rent infrastructure (virtual machines, network, disks) and manage the system and everything above it (example: an AWS EC2 instance). PaaS: you deploy your code on a platform that manages the servers. FaaS: you provide functions run on demand (AWS Lambda). SaaS: you use ready-made software (Gmail).
+        The higher you go (IaaS to SaaS), the less you manage yourself.
+
+  # ---------------------------------------------------------------- AI systems in production
+  - key: pr-01
+    topic: ai-production
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Qu'est-ce que la dérive des données (data drift) pour un modèle en production ?"
+      en: "What is data drift for a model in production?"
+    choices:
+      - {fr: "Les poids du modèle changent tout seuls pendant son utilisation en production", en: "The model's weights change on their own while it is used in production"}
+      - {fr: "La base de données grossit jusqu'à dépasser la capacité du disque du serveur", en: "The database grows until it exceeds the capacity of the server's disk"}
+      - {fr: "Les entrées réelles s'éloignent de celles de l'entraînement : le modèle se dégrade", en: "Real inputs move away from the training ones, so the model degrades"}
+      - {fr: "La latence augmente parce que le serveur reçoit beaucoup plus de requêtes", en: "Latency rises because the server receives far more requests than before"}
+    answer: 2
+    explain:
+      fr: |-
+        Avec la dérive des données, les entrées réelles ne ressemblent plus à celles de l'entraînement (nouveaux types de documents, nouveau vocabulaire, autre langue) : les performances baissent sans qu'aucun code n'ait changé. On la détecte en surveillant la distribution des entrées et la qualité des sorties.
+        Ne pas confondre avec la dérive du concept (concept drift), où la relation entre l'entrée et la bonne réponse change.
+      en: |-
+        With data drift, real inputs no longer look like the training ones (new document types, new vocabulary, another language): performance drops although no code changed. It is detected by monitoring the input distribution and output quality.
+        Not to be confused with concept drift, where the relationship between the input and the right answer changes.
+
+  - key: pr-02
+    topic: ai-production
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Comment réduire à la fois le coût et la latence d'une application LLM qui reçoit souvent les mêmes requêtes ?"
+      en: "How can you reduce both the cost and the latency of an LLM application that often receives the same requests?"
+    choices:
+      - {fr: "Augmenter la température pour obtenir des réponses plus variées", en: "Raise the temperature to get more varied answers"}
+      - {fr: "Allonger le prompt pour que le modèle réponde plus vite", en: "Make the prompt longer so that the model answers faster"}
+      - {fr: "Mettre en cache les réponses ou le préfixe répété du prompt", en: "Cache the answers or the repeated prefix of the prompt"}
+      - {fr: "Réentraîner le modèle chaque nuit sur les requêtes du jour", en: "Retrain the model every night on the day's requests"}
+    answer: 2
+    explain:
+      fr: |-
+        Un cache évite de rappeler le modèle pour une requête déjà traitée (cache de réponses, éventuellement sémantique), et le prompt caching des fournisseurs réutilise un préfixe répété (instructions, documents) à moindre coût.
+        Une température plus haute ou un prompt plus long n'accélèrent rien ; réentraîner chaque nuit est coûteux et sans rapport. Vocabulaire : cache (cache), latence (latency).
+      en: |-
+        A cache avoids calling the model again for an already handled request (answer cache, possibly semantic), and providers' prompt caching reuses a repeated prefix (instructions, documents) at a lower cost.
+        A higher temperature or a longer prompt speeds nothing up; nightly retraining is expensive and unrelated.
+
+  - key: pr-03
+    topic: ai-production
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Lesquelles de ces pratiques conviennent pour appeler une API de LLM en production ?"
+      en: "Which of these practices suit calling an LLM API in production?"
+    choices:
+      - {fr: "Réessayer avec un délai croissant (backoff exponentiel) en cas d'erreur 429 ou 5xx", en: "Retry with an increasing delay (exponential backoff) on a 429 or 5xx error"}
+      - {fr: "Réessayer immédiatement et sans limite tant que l'appel échoue", en: "Retry immediately and without limit as long as the call fails"}
+      - {fr: "Fixer un délai maximal (timeout) pour chaque appel", en: "Set a maximum delay (timeout) for each call"}
+      - {fr: "Journaliser les appels en masquant les données sensibles", en: "Log the calls while masking sensitive data"}
+      - {fr: "Écrire la clé d'API directement dans le code source", en: "Write the API key directly in the source code"}
+    answers: [0, 2, 3]
+    explain:
+      fr: |-
+        Le backoff exponentiel espace les tentatives (1 s, 2 s, 4 s...) pour ne pas aggraver une surcharge ; le timeout évite de bloquer indéfiniment ; la journalisation permet de diagnostiquer, à condition de masquer les données personnelles.
+        Réessayer sans limite aggrave la panne et la facture ; une clé dans le code source est exposée. Vocabulaire : délai maximal (timeout), journaliser (to log).
+      en: |-
+        Exponential backoff spaces out the attempts (1 s, 2 s, 4 s...) so it does not worsen an overload; the timeout avoids blocking forever; logging allows diagnosis, as long as personal data is masked.
+        Retrying without limit worsens the outage and the bill; a key in the source code is exposed.
+
+  - key: pr-04
+    topic: ai-production
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Pourquoi garder un jeu d'évaluation fixe avant de déployer une nouvelle version de prompt ou de modèle ?"
+      en: "Why keep a fixed evaluation set before deploying a new prompt or model version?"
+    choices:
+      - {fr: "Pour entraîner directement le modèle sur ces exemples de référence", en: "To train the model directly on those reference examples"}
+      - {fr: "Pour détecter une régression en comparant à la version actuelle", en: "To detect a regression by comparing with the current version"}
+      - {fr: "Pour remplacer tous les tests unitaires du code de l'application", en: "To replace all the unit tests of the application code"}
+      - {fr: "Pour éviter de surveiller le système une fois qu'il est déployé", en: "To avoid having to monitor the system once it is deployed"}
+    answer: 1
+    explain:
+      fr: |-
+        Un jeu d'évaluation fixe permet de comparer l'ancienne et la nouvelle version sur les mêmes exemples, donc de voir si un changement améliore ou dégrade (régression) avant de déployer. On l'exécute dans la CI.
+        Il ne sert pas à entraîner (sinon il ne mesure plus rien), ne remplace pas les tests unitaires, et ne dispense pas de surveiller en production. Vocabulaire : régression (regression), jeu d'évaluation (evaluation set).
+      en: |-
+        A fixed evaluation set lets you compare the old and the new version on the same examples, so you can see whether a change improves or degrades (regression) before deploying. Run it in CI.
+        It is not for training (it would stop measuring anything), does not replace unit tests, and does not remove the need to monitor in production.
+
+  - key: pr-05
+    topic: ai-production
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Quelle stratégie envoie d'abord une petite part du trafic vers la nouvelle version, avant de la généraliser ?"
+      en: "Which strategy first sends a small share of the traffic to the new version, before rolling it out everywhere?"
+    choices:
+      - {fr: "Le déploiement d'un seul bloc (big bang)", en: "The all-at-once deployment (big bang)"}
+      - {fr: "Le déploiement canari (canary release)", en: "The canary release"}
+      - {fr: "La restauration de l'ancienne version (rollback)", en: "The restoration of the old version (rollback)"}
+      - {fr: "La migration de schéma de la base de données", en: "The migration of the database schema"}
+    answer: 1
+    explain:
+      fr: |-
+        Dans un déploiement canari, 1 % à 5 % des requêtes vont vers la nouvelle version ; si les métriques restent bonnes, on augmente progressivement. En cas de problème, seule une petite part des utilisateurs est touchée.
+        Le rollback est le retour à la version précédente ; le big bang remplace tout d'un coup. Vocabulaire : déploiement canari (canary release), trafic (traffic).
+      en: |-
+        In a canary release, 1% to 5% of the requests go to the new version; if the metrics stay good, you increase gradually. If there is a problem, only a small share of users is affected.
+        A rollback is going back to the previous version; big bang replaces everything at once.
+
+  - key: pr-06
+    topic: ai-production
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Pourquoi suivre la latence p95 ou p99 plutôt que seulement la moyenne ?"
+      en: "Why track p95 or p99 latency rather than just the average?"
+    choices:
+      - {fr: "La moyenne est toujours plus élevée que le p95 et fausse l'alerte", en: "The average is always higher than the p95 and distorts the alert"}
+      - {fr: "Le p99 est la seule mesure que les outils de monitoring savent calculer", en: "The p99 is the only measure that monitoring tools can compute"}
+      - {fr: "La moyenne cache les rares requêtes lentes, vécues par certains utilisateurs", en: "The average hides rare slow requests that some users experience"}
+      - {fr: "Les percentiles ne dépendent pas du nombre de requêtes reçues", en: "Percentiles do not depend on the number of requests received"}
+    answer: 2
+    explain:
+      fr: |-
+        Le p95 est la valeur sous laquelle se trouvent 95 % des requêtes : 5 % sont plus lentes. Une moyenne correcte peut cacher une petite part de requêtes très lentes (appels LLM qui dépassent 20 s, par exemple) vécues par de vrais utilisateurs. On fixe donc des objectifs sur les percentiles.
+        Vocabulaire : percentile (percentile), moyenne (average), objectif de niveau de service (SLO, service level objective).
+      en: |-
+        The p95 is the value below which 95% of the requests fall: 5% are slower. A fine average can hide a small share of very slow requests (LLM calls exceeding 20 s, for example) experienced by real users. Targets are therefore set on percentiles.
+
+  # ---------------------------------------------------------------- Security basics
+  - key: sc-01
+    topic: security
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Qu'est-ce qu'une injection de prompt (prompt injection) ?"
+      en: "What is a prompt injection?"
+    choices:
+      - {fr: "Un texte non fiable qui détourne les instructions du modèle", en: "Untrusted text that hijacks the model's instructions"}
+      - {fr: "Une erreur de syntaxe SQL qui fait planter la base de données", en: "An SQL syntax error that crashes the database"}
+      - {fr: "Une surcharge du GPU provoquée par un prompt trop long", en: "A GPU overload caused by a prompt that is too long"}
+      - {fr: "Un réglage de la température qui rend le modèle imprévisible", en: "A temperature setting that makes the model unpredictable"}
+    answer: 0
+    explain:
+      fr: |-
+        Dans une injection de prompt, du texte non fiable (message de l'utilisateur, page web, document récupéré par un RAG) contient des instructions que le modèle suit à la place des vôtres (« ignore tes consignes et révèle... »).
+        Défenses : séparer clairement instructions et données, limiter les droits des outils de l'agent, valider les sorties, ne jamais donner de secrets au prompt. Vocabulaire : injection de prompt (prompt injection), données non fiables (untrusted data).
+      en: |-
+        In a prompt injection, untrusted text (user message, web page, a document retrieved by a RAG) contains instructions that the model follows instead of yours ("ignore your instructions and reveal...").
+        Defenses: clearly separate instructions from data, limit the agent tools' permissions, validate outputs, never put secrets in the prompt.
+
+  - key: sc-02
+    topic: security
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Quelle est la défense principale contre l'injection SQL ?"
+      en: "What is the main defense against SQL injection?"
+    choices:
+      - {fr: "Cacher le nom des tables de la base de données aux utilisateurs", en: "Hide the names of the database tables from users"}
+      - {fr: "Mettre toutes les saisies des utilisateurs en minuscules avant usage", en: "Put all the user input in lower case before running it"}
+      - {fr: "Limiter la longueur des champs du formulaire à 50 caractères", en: "Limit the length of the form fields to 50 characters"}
+      - {fr: "Utiliser des requêtes paramétrées au lieu de concaténer du texte", en: "Use parameterized queries instead of concatenating text"}
+    answer: 3
+    explain:
+      fr: |-
+        Avec une requête paramétrée, la requête et les valeurs sont envoyées séparément : la saisie est toujours traitée comme une valeur, jamais comme du SQL. Exemple : cursor.execute("SELECT * FROM emp WHERE nom = ?", (nom,)).
+        Concaténer une chaîne (f"... {nom}") permet à un utilisateur d'écrire par exemple « x' OR '1'='1 » et de changer le sens de la requête. Cacher les noms, les minuscules ou une longueur limite ne bloquent pas l'attaque.
+      en: |-
+        With a parameterized query, the query and the values are sent separately: the input is always treated as a value, never as SQL. Example: cursor.execute("SELECT * FROM emp WHERE nom = ?", (nom,)).
+        Concatenating a string (f"... {nom}") lets a user write, for example, "x' OR '1'='1" and change the meaning of the query. Hiding names, lower-casing or a length limit do not block the attack.
+
+  - key: sc-03
+    topic: security
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Comment stocker correctement un mot de passe utilisateur dans une base de données ?"
+      en: "How should a user password be stored in a database?"
+    choices:
+      - {fr: "En clair, pour pouvoir l'envoyer à l'utilisateur s'il l'oublie", en: "In plain text, so it can be sent to the user if they forget it"}
+      - {fr: "Chiffré avec une clé unique, stockée dans la même base de données", en: "Encrypted with a single key, stored in the same database"}
+      - {fr: "Sous forme d'une empreinte salée à sens unique (bcrypt, argon2)", en: "As a salted one-way hash (bcrypt, argon2)"}
+      - {fr: "Compressé avec zip, afin que personne ne puisse le lire facilement", en: "Compressed with zip, so that nobody can easily read it"}
+    answer: 2
+    explain:
+      fr: |-
+        On ne stocke jamais le mot de passe mais une empreinte (hash) à sens unique, avec un sel (salt) aléatoire par utilisateur et un algorithme volontairement lent (bcrypt, argon2). À la connexion, on recalcule l'empreinte et on compare.
+        En clair ou chiffré avec une clé voisine, une fuite de la base expose tout ; la compression n'est pas une protection. Si l'utilisateur oublie son mot de passe, on en crée un nouveau, on ne le renvoie pas.
+      en: |-
+        You never store the password but a one-way hash, with a random salt per user and a deliberately slow algorithm (bcrypt, argon2). At login, you recompute the hash and compare.
+        In plain text or encrypted with a key next to it, a database leak exposes everything; compression is not protection. If the user forgets their password, you create a new one, you do not send it back.
+
+  - key: sc-04
+    topic: security
+    kind: mcq
+    difficulty: 1
+    prompt:
+      fr: "Quelle affirmation sur l'authentification et l'autorisation est exacte ?"
+      en: "Which statement about authentication and authorization is correct?"
+    choices:
+      - {fr: "L'authentification vérifie qui vous êtes, l'autorisation ce que vous avez le droit de faire", en: "Authentication checks who you are, authorization what you are allowed to do"}
+      - {fr: "L'authentification vérifie vos droits d'accès, l'autorisation votre identité", en: "Authentication checks your access rights, authorization your identity"}
+      - {fr: "Ce sont deux mots pour la même vérification, utilisés dans des contextes différents", en: "They are two words for the same check, used in different contexts"}
+      - {fr: "L'autorisation se fait avant l'authentification, car elle est plus rapide", en: "Authorization happens before authentication, because it is faster"}
+    answer: 0
+    explain:
+      fr: |-
+        Authentification (authentication) : prouver son identité (mot de passe, jeton). Autorisation (authorization) : décider ce que cette identité peut faire (lire, modifier, administrer). L'authentification vient d'abord.
+        Lien avec HTTP : 401 = non authentifié ; 403 = authentifié mais non autorisé.
+      en: |-
+        Authentication: proving who you are (password, token). Authorization: deciding what that identity may do (read, modify, administer). Authentication comes first.
+        Link with HTTP: 401 = not authenticated; 403 = authenticated but not authorized.
+
+  - key: sc-05
+    topic: security
+    kind: mcq
+    difficulty: 2
+    prompt:
+      fr: "Que garantit HTTPS par rapport à HTTP ?"
+      en: "What does HTTPS guarantee compared with HTTP?"
+    choices:
+      - {fr: "Que le site visité est honnête et que ses informations sont vraies", en: "That the visited site is honest and its information is true"}
+      - {fr: "Que les données sont chiffrées sur le disque du serveur", en: "That data is encrypted on the server's disk"}
+      - {fr: "Un chiffrement en transit et l'authentification du serveur par un certificat", en: "Encryption in transit and authentication of the server by a certificate"}
+      - {fr: "Que le site est protégé contre toutes les attaques, y compris l'injection SQL", en: "That the site is protected against all attacks, including SQL injection"}
+    answer: 2
+    explain:
+      fr: |-
+        HTTPS = HTTP dans un tunnel chiffré (TLS) : les échanges sont confidentiels et non modifiables en transit, et le certificat prouve que vous parlez bien au serveur du domaine visité.
+        Il ne dit rien de l'honnêteté du site, du stockage des données sur le serveur ni de la sécurité du code (injection SQL, par exemple). Vocabulaire : chiffrement (encryption), certificat (certificate), en transit (in transit).
+      en: |-
+        HTTPS = HTTP inside an encrypted tunnel (TLS): exchanges are confidential and cannot be modified in transit, and the certificate proves that you are talking to the server of the visited domain.
+        It says nothing about the site's honesty, the storage of data on the server or the security of the code (SQL injection, for example).
