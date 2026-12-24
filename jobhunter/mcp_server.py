@@ -100,7 +100,19 @@ def tool_get_config(section: str = "all") -> dict[str, Any]:
     if sec not in valid:
         return {"ok": False, "error": f"unknown section {section!r}",
                 "hint": f"Use one of: {', '.join(sorted(valid))}"}
-    out: dict[str, Any] = {"ok": True, "candidate_configured": CANDIDATE_PATH.exists()}
+    has_base_cv = any((REPO_ROOT / "templates").glob("cv_base_*.tex"))
+    has_jobs = False
+    if db.DB_PATH.exists():
+        try:
+            with db.connect() as conn:
+                has_jobs = conn.execute("SELECT 1 FROM jobs LIMIT 1").fetchone() is not None
+        except Exception:
+            has_jobs = False
+    out: dict[str, Any] = {
+        "ok": True,
+        "candidate_configured": CANDIDATE_PATH.exists(),
+        "has_existing_setup": has_base_cv or has_jobs,
+    }
     if sec in ("all", "candidate"):
         out["candidate"] = load_candidate_config()
     if sec in ("all", "search"):
@@ -114,13 +126,16 @@ def tool_get_config(section: str = "all") -> dict[str, Any]:
 
 
 @_guarded
-def tool_update_candidate_profile(profile: dict[str, Any]) -> dict[str, Any]:
+def tool_update_candidate_profile(profile: dict[str, Any], overwrite: bool = False) -> dict[str, Any]:
     if not isinstance(profile, dict) or not profile:
         return {"ok": False, "error": "profile must be a non-empty JSON object",
                 "hint": "Read jobhunter://config/candidate-example for the expected fields."}
     if not str(profile.get("name", "")).strip():
         return {"ok": False, "error": "profile.name is required",
                 "hint": "Include at least 'name' and 'target_roles' in profile."}
+    if CANDIDATE_PATH.exists() and not overwrite:
+        return {"ok": False, "error": "config/candidate.yaml already exists",
+                "hint": "Confirm with the user before replacing their profile, then call again with overwrite=True."}
     backup = backup_user_file(CANDIDATE_PATH)
     CANDIDATE_PATH.parent.mkdir(parents=True, exist_ok=True)
     CANDIDATE_PATH.write_text(
@@ -468,9 +483,12 @@ def tool_mcp_health(limit: int = 20) -> dict[str, Any]:
 
 _SERVER_INSTRUCTIONS = (
     "Job Hunter tracks job applications, tailors LaTeX CVs, and fetches job boards locally.\n"
-    "1. Onboarding: if the user asks to set up Job Hunter or get_config('all') shows candidate_configured=False, "
-    "read jobhunter://config/candidate-example and jobhunter://templates/cv-example, save their profile & search config, "
-    "validate their converted LaTeX CV with save=False until ok=True before save=True, then run one small fetch_source.\n"
+    "Safety: never call update_candidate_profile, update_search_config, or validate_and_save_cv_template(save=True) "
+    "unless the user explicitly asks to create or edit that file.\n"
+    "1. Onboarding: if the user asks to set up Job Hunter (or get_config('all') shows candidate_configured=False "
+    "and has_existing_setup=False), read jobhunter://config/candidate-example and jobhunter://templates/cv-example, "
+    "save their profile & search config, validate their converted LaTeX CV with save=False until ok=True before save=True, "
+    "then run one small fetch_source.\n"
     "2. Email sync: call find_applied_jobs first, update only clear matches via update_job_status, "
     "and ask before updating ambiguous matches.\n"
     "3. Local usage: once setup is done, call get_cli_guide('all') and share the local CLI commands "
@@ -487,9 +505,9 @@ def create_server():
         return tool_get_config(section)
 
     @mcp.tool()
-    def update_candidate_profile(profile: dict[str, Any]) -> dict[str, Any]:
-        """Save config/candidate.yaml for a user (backs up any existing file first)."""
-        return tool_update_candidate_profile(profile)
+    def update_candidate_profile(profile: dict[str, Any], overwrite: bool = False) -> dict[str, Any]:
+        """Save config/candidate.yaml for a user (requires overwrite=True if file exists; backs up first)."""
+        return tool_update_candidate_profile(profile, overwrite=overwrite)
 
     @mcp.tool()
     def update_search_config(patch: dict[str, Any]) -> dict[str, Any]:

@@ -28,11 +28,31 @@ def test_candidate_profile_save_creates_backup_before_overwrite(tmp_db, tmp_path
     assert r1["ok"] is True and r1["backup"] == ""
     assert "Alex" in cand_path.read_text(encoding="utf-8")
 
-    # Second write must save a timestamped backup before overwriting
-    r2 = M.tool_update_candidate_profile({"name": "Alex Updated", "target_roles": ["AI Engineer"]})
+    # Second write without overwrite=True must refuse and leave the file untouched
+    r_blocked = M.tool_update_candidate_profile({"name": "Accidental", "target_roles": ["AI Engineer"]})
+    assert r_blocked["ok"] is False and "overwrite=True" in r_blocked["hint"]
+    assert "Alex" in cand_path.read_text(encoding="utf-8") and "Accidental" not in cand_path.read_text(encoding="utf-8")
+
+    # Second write with overwrite=True must save a timestamped backup before overwriting
+    r2 = M.tool_update_candidate_profile({"name": "Alex Updated", "target_roles": ["AI Engineer"]}, overwrite=True)
     assert r2["ok"] is True and r2["backup"] != ""
     assert Path(r2["backup"]).exists()
     assert "Alex Updated" in cand_path.read_text(encoding="utf-8")
+
+
+def test_get_config_detects_existing_cli_setup(tmp_db, tmp_path, monkeypatch):
+    monkeypatch.setattr(M, "CANDIDATE_PATH", tmp_path / "candidate.yaml")
+    monkeypatch.setattr(M, "REPO_ROOT", tmp_path)
+    (tmp_path / "templates").mkdir()
+    fresh = M.tool_get_config("candidate")
+    assert fresh["ok"] is True
+    assert fresh["candidate_configured"] is False
+    assert fresh["has_existing_setup"] is False
+
+    # Adding a base CV marks the repo as already configured for CLI users
+    (tmp_path / "templates" / "cv_base_en_1p.tex").write_text("% cv", encoding="utf-8")
+    existing = M.tool_get_config("candidate")
+    assert existing["has_existing_setup"] is True
 
 
 def test_validate_cv_template_accepts_example_and_rejects_broken_latex(tmp_db):
@@ -116,6 +136,8 @@ def test_mcp_server_protocol_lists_tools_resources_prompts_and_calls_tool(tmp_db
     server = M.create_server()
     assert server.instructions
     assert "candidate_configured=False" in server.instructions
+    assert "has_existing_setup=False" in server.instructions
+    assert "never call update_candidate_profile" in server.instructions
     assert "find_applied_jobs" in server.instructions
     assert "get_cli_guide" in server.instructions
 
