@@ -161,3 +161,5 @@ companies:
   - { name: "NEXTON", ats: smartrecruiters, token: nexton }
   - { name: "Uncovr", ats: ashby, token: uncovr }
   - { name: "ORNESS", ats: recruitee, token: orness }
+  - { name: "AbbVie", ats: smartrecruiters, token: abbvie }
+  - { name: "Skello", ats: teamtailor, token: skello }
