@@ -422,6 +422,15 @@ def import_manual_job(title: str, company: str, url: str, location: str = "",
             "filtered": s.filtered, "filter_reason": s.filter_reason}
 
 
+def _auto_tailor_criteria(config: dict | None = None) -> tuple[tuple[str, ...], int]:
+    """Auto-tailor bar from config/search.yaml (default: strong/good and llm_score >= 70)."""
+    cfg = config if config is not None else load_search_config()
+    at = cfg.get("auto_tailor") or {}
+    verdicts = tuple(at.get("verdicts") or ("strong", "good"))
+    min_score = int(at.get("min_llm_score", 70))
+    return verdicts, min_score
+
+
 def _auto_tailor_jobs(job_ids: list[int], limit: int) -> int:
     """Tailor a CV + draft a cover letter for up to `limit` of the given job ids,
     skipping any that already have a proper CV (idempotency guard; a keyword-fallback
@@ -482,6 +491,7 @@ def daily_run(judge: bool = True, judge_min_score: int = 15, judge_limit: int = 
                 r["id"] for r in db.list_jobs(conn, min_score=judge_min_score)
                 if r["id"] in new_set and r["llm_score"] is None and not _too_short_to_judge(r)
             ][:judge_limit]
+        tailor_verdicts, tailor_min_score = _auto_tailor_criteria(config)
         for jid in to_judge:
             try:
                 result = judge_one(jid)
@@ -490,7 +500,8 @@ def daily_run(judge: bool = True, judge_min_score: int = 15, judge_limit: int = 
                 else:
                     judged += 1
                     print(f"  judged #{jid}: {result['verdict']} ({result['score']})")
-                if result.get("verdict") in ("strong", "good", "stretch"):
+                if (result.get("verdict") in tailor_verdicts
+                        and int(result.get("score") or 0) >= tailor_min_score):
                     qualified.append(jid)
             except Exception as exc:
                 print(f"  judge warn: job {jid} failed: {exc}")
@@ -539,8 +550,13 @@ def process_backlog(judge_min_score: int = 15, judge_limit: int = 10,
     # Before tailoring: a duplicate gets hidden here, so it never gets a CV or a letter.
     dup_stats = check_duplicates(limit=dedup_limit)
 
+    tailor_verdicts, tailor_min_score = _auto_tailor_criteria()
     with db.connect() as conn:
-        candidates = [r["id"] for r in db.jobs_ready_for_auto_tailor(conn, tailor_limit)]
+        candidates = [
+            r["id"] for r in db.jobs_ready_for_auto_tailor(
+                conn, tailor_limit, verdicts=tailor_verdicts, min_llm_score=tailor_min_score
+            )
+        ]
     tailored = _auto_tailor_jobs(candidates, tailor_limit)
 
     return {"enriched": enriched, "judged": judge_stats["judged"],

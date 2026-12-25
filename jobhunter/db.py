@@ -1391,27 +1391,27 @@ def needs_tailoring(conn: sqlite3.Connection, job_id: int) -> bool:
     return row is None or (row["note"] or "").startswith(CV_FALLBACK_NOTE)
 
 
-def jobs_ready_for_auto_tailor(conn: sqlite3.Connection, limit: int = 10) -> list[sqlite3.Row]:
-    """Backlog-wide: jobs the LLM judge rated strong/good/stretch that don't
-    have a CV artifact yet (or whose newest one is a keyword-fallback CV, to be
-    upgraded once the LLM is back). Unlike daily_run's inline auto-tailor gate (scoped
-    to that run's freshly-judged jobs only), this sweeps every qualifying job
-    ever judged, so one that missed a prior cutoff isn't stuck forever.
-    Excludes filtered (e.g. manually flagged as a cross-board duplicate) and
-    dismissed jobs -- absence of a cv_artifacts row isn't enough on its own,
-    since deleting one (e.g. cleaning up a duplicate's wasted CV) would
-    otherwise make the job look untailored again and resurrect it.
-    Strongest fit first, in case the backlog exceeds the batch size."""
+def jobs_ready_for_auto_tailor(conn: sqlite3.Connection, limit: int = 10,
+                               verdicts: tuple[str, ...] = ("strong", "good"),
+                               min_llm_score: int = 70) -> list[sqlite3.Row]:
+    """Backlog-wide: jobs the LLM judge rated at/above the configured auto-tailor bar
+    that don't have a CV artifact yet (or whose newest one is a keyword-fallback CV, to be
+    upgraded once the LLM is back). Lower-scoring / stretch jobs stay in SQLite (`new`)
+    for future networking without spending CV-tailoring quota."""
+    if not verdicts:
+        return []
+    ph = ", ".join("?" * len(verdicts))
     return conn.execute(
-        """SELECT id FROM jobs j
-           WHERE llm_verdict IN ('strong', 'good', 'stretch')
+        f"""SELECT id FROM jobs j
+           WHERE llm_verdict IN ({ph})
+             AND COALESCE(j.llm_score, 0) >= ?
              AND COALESCE(j.filtered, 0) = 0
              AND COALESCE(j.user_label, '') != 'dismissed'
              AND (NOT EXISTS (SELECT 1 FROM cv_artifacts c WHERE c.job_id = j.id)
                   OR """ + _NEWEST_ARTIFACT_IS_FALLBACK + """)
            ORDER BY llm_score DESC
            LIMIT ?""",
-        (CV_FALLBACK_NOTE, limit),
+        (*verdicts, int(min_llm_score), CV_FALLBACK_NOTE, limit),
     ).fetchall()
 
 

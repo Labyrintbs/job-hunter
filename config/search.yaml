@@ -197,11 +197,19 @@ company_placeholders:
 company_aliases:
   Dassault Systèmes: ["3ds"]
 
-# Auto-hide (Filtered bucket, not deleted) jobs that read as too senior for a junior.
-# A junior/new-grad title always overrides this gate.
+# Auto-hide (Filtered bucket, not deleted) jobs that read as too senior.
+# Relaxed so high-coherence Senior/Confirmé roles (up to 5 yrs) reach the LLM judge;
+# leadership titles (Staff/Principal/Lead/Head/Director/VP/Manager) stay gated.
 seniority:
   filter: true
-  max_years: 3        # requires more than this many years -> Filtered
+  max_years: 5
+  allow_senior_title: true
+
+# Auto-tailor only high-coherence matches; lower-scoring / stretch jobs stay in SQLite
+# (`status = 'new'`) for future networking without spending CV-tailoring quota.
+auto_tailor:
+  verdicts: ["strong", "good"]
+  min_llm_score: 70
 
 # A job not seen in this many days of fetching (relative to the latest fetch run) is
 # flagged stale/ghost — the posting has likely been taken down.

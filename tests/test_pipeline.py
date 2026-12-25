@@ -701,20 +701,25 @@ def _make_judgeable_jobs(n):
             for i in range(1, n + 1)]
 
 
-def test_daily_run_auto_tailors_everything_but_weak_verdicts(tmp_db, config, monkeypatch):
-    jobs = _make_judgeable_jobs(4)
+def test_daily_run_auto_tailors_only_high_coherence_verdicts(tmp_db, config, monkeypatch):
+    jobs = _make_judgeable_jobs(5)
     monkeypatch.setattr(pipeline, "_gather", lambda cfg, force=False, on_source=None: jobs)
     monkeypatch.setattr(pipeline.provider, "available", lambda: True)
     monkeypatch.setattr(pipeline.enrich, "fetch_full_text", lambda *a, **k: None)
     monkeypatch.setattr(pipeline.notify_dispatch, "send", lambda rows, cfg: {"selected": 0, "results": {}})
     monkeypatch.setattr(pipeline.ats_discovery, "probe", lambda company, **kw: None)
 
-    verdicts = {"1": "strong", "2": "weak", "3": "good", "4": "stretch"}
+    verdicts = {
+        "1": ("strong", 85),
+        "2": ("weak", 10),
+        "3": ("good", 75),
+        "4": ("stretch", 80),   # stretch: kept in DB, not auto-tailored
+        "5": ("good", 65),      # below min_llm_score (70): kept in DB, not auto-tailored
+    }
 
     def fake_judge(job, preferences=""):
-        v = verdicts[job.external_id]
-        return {"score": 10 if v == "weak" else 80, "verdict": v,
-                "seniority": "junior", "min_years": 0, "reasons": "r"}
+        v, sc = verdicts[job.external_id]
+        return {"score": sc, "verdict": v, "seniority": "junior", "min_years": 0, "reasons": "r"}
 
     monkeypatch.setattr(pipeline.llm_judge, "judge", fake_judge)
     tailored_ids, covered_ids = [], []
@@ -724,8 +729,8 @@ def test_daily_run_auto_tailors_everything_but_weak_verdicts(tmp_db, config, mon
 
     summary = pipeline.daily_run(judge=True)
 
-    assert summary["tailored"] == 3
-    assert len(tailored_ids) == 3 and len(covered_ids) == 3   # not the "weak" job
+    assert summary["tailored"] == 2
+    assert len(tailored_ids) == 2 and len(covered_ids) == 2   # only strong(85) and good(75)
 
 
 def test_daily_run_respects_auto_tailor_limit(tmp_db, config, monkeypatch):

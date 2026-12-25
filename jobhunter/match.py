@@ -18,11 +18,15 @@ from dataclasses import dataclass, field
 
 from .models import Job
 
+# Leadership titles that stay gated even when `seniority.allow_senior_title` is true.
+LEADERSHIP_TERMS = [
+    "lead", "principal", "staff", "head of", "head of ai",
+    "director", "directeur", "vp ", "vice president", "manager",
+]
 # Senior markers (FR+EN). Title hit => senior bucket; description-only hit => ranking penalty.
 SENIOR_TERMS = [
-    "senior", "sr.", "lead", "principal", "staff", "head of", "head of ai",
-    "confirmé", "confirme", "expert", "director", "directeur", "vp ", "vice president",
-    "expérimenté", "experimente", "manager",
+    "senior", "sr.", "confirmé", "confirme", "expert", "expérimenté", "experimente",
+    *LEADERSHIP_TERMS,
 ]
 # Junior markers always protect a posting from the seniority gate.
 JUNIOR_TERMS = [
@@ -422,10 +426,14 @@ def screen(job: Job, config: dict) -> Screening:
     sen_cfg = config.get("seniority") or {}
     gate = sen_cfg.get("filter", True)
     max_years = sen_cfg.get("max_years", 3)
+    allow_senior_title = bool(sen_cfg.get("allow_senior_title", False))
 
     flags: list[str] = []
     if gate and seniority == "senior":
-        flags.append("senior title")
+        # When allow_senior_title is enabled, let Senior/Confirmé reach the LLM judge
+        # and only auto-hide leadership titles (Staff/Principal/Lead/Head/Director/VP/Manager).
+        if not allow_senior_title or any(t in job.title.lower() for t in LEADERSHIP_TERMS):
+            flags.append("senior title")
     if gate and seniority != "junior" and min_years is not None and min_years > max_years:
         flags.append(f"requires {min_years}+ yrs")
     if config.get("citizenship_gate", True) and has_citizenship_requirement(_text(job)):

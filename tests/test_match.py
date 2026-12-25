@@ -144,11 +144,21 @@ def test_paris_ranks_above_other_france(config):
 
 
 def test_senior_title_goes_to_filtered_bucket(config):
-    s = screen(J(title="Senior Machine Learning Engineer"), config)
-    assert s.keep is True            # still stored
-    assert s.filtered is True        # but auto-hidden
-    assert s.seniority == "senior"
-    assert "senior" in s.filter_reason
+    # Leadership titles stay gated even when seniority.allow_senior_title is true.
+    lead = screen(J(title="Lead Machine Learning Engineer"), config)
+    assert lead.keep is True and lead.filtered is True
+    assert lead.seniority == "senior" and "senior title" in lead.filter_reason
+
+    # Plain Senior/Confirmé titles pass through to the LLM judge when allow_senior_title is true.
+    sen = screen(J(title="Senior Machine Learning Engineer",
+                   desc="PyTorch LLM fine-tuning RAG NLP deep learning in production"), config)
+    assert sen.keep is True and sen.filtered is False and sen.seniority == "senior"
+
+    # With allow_senior_title disabled, Senior titles are gated as before.
+    strict_cfg = {**config, "seniority": {**(config.get("seniority") or {}), "allow_senior_title": False}}
+    strict = screen(J(title="Senior Machine Learning Engineer",
+                      desc="PyTorch LLM fine-tuning RAG NLP deep learning in production"), strict_cfg)
+    assert strict.filtered is True and "senior title" in strict.filter_reason
 
 
 def test_junior_title_survives_even_with_years(config):
